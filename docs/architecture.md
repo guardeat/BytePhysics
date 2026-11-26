@@ -1,0 +1,235 @@
+# BytePhysics — Architecture
+
+## 1. Goals
+- **One physics API for the ByteEngine family.** Games, ByteAnimation's physical characters and samples use the same
+  world: bodies, constraints, ragdolls, queries, contacts, a character controller. No one drops down to an engine's
+  own API to get a ball, a wall or a contact.
+- **Engine-independent, chosen at build time.** The API knows no engine; one implementation library is linked into
+  a program (Jolt first). No virtual dispatch: calls cost what a direct call costs, and LTO inlines across the
+  boundary.
+- **Easy to use correctly.** Descriptions as plain structs with designated initializers, strong ids instead of
+  pointers, SI units, every precondition written down and asserted in Debug, data errors as `Result`.
+- **Animation-ready.** Articulations (ragdolls) are a first-class concept with batched drive and read (one call per
+  character per frame each), contact events name the articulation part they touch, and queries answer "where is
+  the ground under this foot".
+- **Fast.** Capacities are set when the world is created; nothing allocates per frame.
+
+## 2. Modules and layout
+```
+bytee::math (ByteMath, sibling directory)
+   ↑
+bytee::physics          the API: descriptions, ids, errors, validation (no engine)
+   ↑
+bytee::physics_jolt     the API implemented with Jolt Physics (Jolt private)     ─┐ a program links exactly one
+bytee::physics_fake     a scripted implementation for downstream logic tests     ─┘
+```
+```
+include/bytee/physics/
+  physics.hpp       umbrella header
+  config.hpp        BYTEE_PHYSICS_ASSERT and build switches
+  error.hpp         ErrorCode, Error, Result<T>, make_error
+  ids.hpp           Id<Tag_>: BodyId, ConstraintId, ArticulationId, CharacterId (index + generation)
+  layers.hpp        Layer, CollisionMatrix
+  shapes.hpp        Sphere, Box, Capsule, Shape (std::variant)
+  body.hpp          MotionType, BodyDesc, Material
+  constraint.hpp    Motor, JointLimits, FixedJoint / HingeJoint / SwingTwistJoint / SixDofJoint, ConstraintDesc
+  articulation.hpp  PartDesc, ArticulationDesc, PartDrive, RootDrive
+  query.hpp         RayHit, ShapeHit, QueryFilter
+  contact.hpp       ContactEvent, PartRef
+  character.hpp     CharacterDesc, CharacterState
+  world.hpp         WorldDesc, World
+  detail/           internals inline code needs
+src/                engine-independent code: validation, errors
+jolt/               bytee::physics_jolt: World's definitions on Jolt, private headers
+fake/               bytee::physics_fake: World's definitions, scripted
+tests/              doctest tests (contract tests run against each implementation), death tests
+benchmarks/         micro-benchmarks (Jolt)
+```
+
+## 3. Conventions
+| | |
+|---|---|
+| Units | meters, kilograms, seconds, radians, newton-seconds for impulses |
+| Frames | world space unless a name says otherwise (`local_frame`, `relative_rotation`); ByteMath: right-handed, Y up |
+| Transforms | `math::Transform` with unit scale (bodies do not scale; shapes carry their size) |
+| Precision | `float` (single-precision Jolt; a double-precision Jolt build is refused at compile time) |
+| Ids | `Id<Tag_>`: a 32-bit index and a 32-bit generation; default-constructed = invalid; a destroyed thing's id never matches again |
+| Ownership | the world owns every body, constraint, articulation and character; destroying the world destroys them |
+
+## 4. Build-time implementation
+`World` is declared once in `world.hpp` and holds its implementation behind a pointer to an incomplete type:
+```cpp
+namespace bytee::physics {
+namespace detail { struct WorldImpl; }  // defined by the implementation library
+class World {
+private:
+    std::unique_ptr<detail::WorldImpl> impl_;
+public:
+    [[nodiscard]] static Result<World> create(const WorldDesc& desc);
+    ...
+};
+}
+```
+Every member function of `World` is defined in exactly one implementation library (`jolt/world.cpp`, ...), which
+also defines `detail::WorldImpl`. Libraries built on BytePhysics (ByteAnimation's `anim_physics`) link only
+`bytee::physics`; the **executable** links one implementation. Linking none is an undefined-symbol error, linking two
+is a duplicate-symbol error — both at link time, never at run time.
+
+- Engine-independent work (validating descriptions, computing derived values) lives in `bytee::physics` and is called
+  by every implementation, so behaviour that does not depend on the engine is identical.
+- `bytee::physics_fake` records what it is asked to do and returns what a test scripts (body transforms, contact
+  events, query hits). Downstream libraries test their logic with it, exactly and without an engine.
+- The cost of the boundary is a direct (non-virtual) call; with LTO, small accessors inline.
+
+## 5. World
+```cpp
+physics::CollisionMatrix layers;           // which layers collide (default: all pairs)
+const physics::Layer scenery = layers.add("scenery");
+const physics::Layer props = layers.add("props");
+const physics::Layer characters = layers.add("characters");
+layers.set(scenery, scenery, false);
+
+auto world = physics::World::create({.gravity = {0.0f, -9.81f, 0.0f}, .layers = layers,
+                                     .capacity = {.bodies = 4096, .constraints = 4096}});
+world->step(1.0f / 60.0f);
+```
+- `WorldDesc`: gravity, collision matrix, capacities (bodies, constraints, contact events per step, body pairs),
+  worker threads for the step (0: the caller's thread only).
+- `step(seconds)` advances the simulation; afterwards `contacts()` lists what touched during it (§9).
+- Layers: up to 32 named layers; the matrix is symmetric. Static bodies are kept apart from moving ones internally
+  (the engine's broad phase), so users only think in layers.
+
+## 6. Bodies and shapes
+```cpp
+const physics::BodyId ball = *world->create_body({
+    .shape = physics::Sphere{.radius = 0.11f},
+    .transform = {.translation = {0.0f, 1.5f, 0.0f}},
+    .motion = physics::MotionType::Dynamic,
+    .layer = props,
+    .mass = 0.45f,
+    .material = {.friction = 0.6f, .restitution = 0.6f},
+    .linear_velocity = {0.0f, 2.0f, 12.0f},
+});
+world->add_impulse(ball, {0.0f, 3.0f, 0.0f});
+const math::Transform where = world->transform(ball);
+```
+- Shapes v1: `Sphere`, `Box` (half extents), `Capsule` (radius, half height along local Y, or two end points);
+  later: convex hulls, triangle meshes (static only), compounds.
+- Motion types: static, kinematic (`move_kinematic(id, target, seconds)` sets the velocity that reaches the target in
+  one step), dynamic. Mass is given (kg; inertia from the shape) or derived from a density.
+- Per body: transform, linear / angular velocity (get, set), impulses (at the center of mass or at a point), damping,
+  material, sleeping (`is_asleep`, `wake`), user data (`std::uint64_t`), destroy.
+- `create_body` returns `ErrorCode::CapacityExceeded` when the world is full and `ErrorCode::InvalidArgument` for
+  impossible descriptions (non-positive mass or size, a non-unit rotation).
+
+## 7. Constraints and motors
+```cpp
+const physics::ConstraintId hinge = *world->create_constraint({
+    .a = door, .b = std::nullopt,                         // none: the world
+    .joint = physics::HingeJoint{.anchor = {...}, .axis = math::axis::y,
+                                 .limits = {.min = -1.5f, .max = 1.5f},
+                                 .motor = {.mode = physics::MotorMode::Position, .frequency = 4.0f}},
+});
+world->set_motor_target(hinge, 0.8f);
+```
+- Joints v1: fixed, hinge (one axis, limits), swing-twist (a cone and a twist range: shoulders, hips), six-DOF (each
+  axis free, limited or locked, with motors: the anchor that pulls an articulation's root to a target).
+- `Motor`: off, position (spring toward a target with a frequency and damping ratio) or velocity; maximum force /
+  torque. Motor targets are set per constraint, or per part in an articulation's batched drive (§8).
+
+## 8. Articulations (ragdolls)
+A tree of bodies created, driven and read as one unit — what a physical character needs, mapped to the engine's
+optimized form (Jolt's `Ragdoll`).
+```cpp
+const physics::ArticulationId body = *world->create_articulation({
+    .parts = parts,                    // PartDesc: shape, transform, mass, parent (earlier part), joint limits
+    .root = physics::RootDrive::Anchored, // the root pulled to a target by a six-DOF motor; or Free
+    .layer = characters,               // parts of one articulation never collide with each other
+    .motors = {.frequency = 8.0f, .damping = 1.0f},
+});
+// every frame, one call each:
+world->drive(body, part_drives);       // span<const PartDrive>: target (root: world transform; others: rotation
+                                       // relative to the parent part) and strength in [0, 1] (0: motor off)
+world->step(dt);
+world->read(body, part_transforms);    // span<math::Transform>: every part's world transform
+```
+- Also: `teleport` (place every part, stop all motion), `add_impulse(body, part, impulse)`, `max_speed`, `is_asleep`,
+  `part_body(body, part)` (the part's `BodyId`, for contacts and queries), destroy.
+- This is the contract ByteAnimation's `PhysicsBackend` has today (create, drive, read, teleport, impulse, speed,
+  sleep), so ByteAnimation's physical characters move onto it without changing behaviour.
+
+## 9. Queries and contact events
+```cpp
+if (const std::optional<physics::RayHit> hit =
+        world->raycast(foot + math::Vec3{0, 0.5f, 0}, -math::axis::y, 1.5f, {.layers = {scenery}})) {
+    ground_height = hit->point.y;     // hit->body, hit->normal, hit->distance
+}
+for (const physics::ContactEvent& contact : world->contacts()) {
+    // contact.a, contact.b (BodyId), contact.point, contact.normal (from a into b), contact.closing_speed (m/s),
+    // contact.part_a / part_b: the articulation part a body belongs to, if any
+}
+```
+- Queries: raycast (nearest hit, or all hits into a span), shape cast (sphere / box / capsule swept along a
+  direction), overlap (bodies touching a shape, into a span). A `QueryFilter` selects layers and can ignore bodies
+  or an articulation (a character's own parts).
+- Contact events: bodies that started touching during the last step, with the closing speed at first touch — what a
+  game turns into hits, sounds or damage. Contacts within one articulation are not reported. Events are collected
+  inside the step (thread-safely, into the capacity set at creation) and read afterwards; no user code runs during a
+  step. Later: "stopped touching" events and per-pair filters.
+
+## 10. Jolt implementation (`bytee::physics_jolt`)
+- One `JPH::PhysicsSystem` per `World`, Jolt's temp allocator and job system sized from the `WorldDesc`.
+- Jolt's process-wide registry (allocator hooks, factory, type registration) is initialized by the first `World` and
+  released by the last, through a reference-counted lease — the only global state, never visible in the API.
+- Layers map to Jolt object layers; the collision matrix becomes Jolt's object-layer pair filter; static and moving
+  broad-phase layers are derived from motion types.
+- Articulations use `JPH::Ragdoll` (swing-twist joints with motors, a group filter so parts do not collide), the root
+  anchor a six-DOF constraint to the world. Contact events come from a contact listener that writes into a
+  preallocated, lock-free buffer.
+- Character controller (§11) uses `JPH::CharacterVirtual`.
+- Moves from ByteAnimation (`physics_jolt/`): the ragdoll store, the body build, the runtime lease and their tests.
+
+## 11. Character controller
+```cpp
+const physics::CharacterId player = *world->create_character({
+    .capsule = {.radius = 0.3f, .half_height = 0.6f}, .position = {0, 0, 0},
+    .layer = characters, .max_slope = math::radians(45.0f), .step_height = 0.3f});
+world->move_character(player, desired_velocity, dt); // gravity, sliding along walls, stepping up, pushing props
+const physics::CharacterState state = world->character(player); // position, velocity, grounded, ground normal
+```
+- A kinematic capsule: the user says where it wants to go, the controller says where it can. It pushes dynamic
+  bodies it walks into (with a mass of its own) and stands on moving platforms.
+- Animation drives the visible body (a physical character's articulation follows the controller's position);
+  the controller decides where the character is.
+
+## 12. Threading
+- A `World` is used by one thread at a time; different worlds are independent.
+- `step` may use worker threads (`WorldDesc::threads`); every other call happens outside `step`.
+- Single-threaded steps are deterministic for the same inputs and build.
+
+## 13. Errors
+- `Result<T>` = `std::expected<T, Error>`; `Error { ErrorCode code; std::string message; }`; codes:
+  `InvalidArgument` (an impossible description), `CapacityExceeded` (the world is full).
+- `BYTEE_PHYSICS_ASSERT` for programmer errors: stale or foreign ids, span sizes that disagree with an articulation,
+  calls during a step.
+
+## 14. Build and testing
+- CMake: `bytee::physics` (static library), `bytee::physics_jolt` and `bytee::physics_fake` (static libraries, each
+  linking `bytee::physics` publicly). ByteMath from `BYTEE_PHYSICS_BYTEMATH_DIR` unless a `bytee::math` target exists;
+  Jolt fetched (pinned) unless a `Jolt` target exists.
+- Presets `debug`, `release` (LTO), `asan`, `tsan`; Jolt is compiled optimized in Debug too (unoptimized it dominates
+  every debug step).
+- Tests (doctest): per area, linked with the Jolt implementation; **contract tests** — behaviour any implementation
+  must have (ids, validation, capacities, the articulation contract) — compiled once per implementation; the fake's
+  own tests; death tests for the asserts; zero-allocation tests for per-frame calls.
+- Benchmarks: stepping N bodies, articulation drive + read per character, raycasts, contact collection.
+
+## 15. ByteAnimation on BytePhysics
+- `anim_physics` depends on `bytee::physics` (API only): `PhysicalCharacter` builds its articulation from the
+  skeleton (`RagdollDesc` stays in ByteAnimation: capsules from bones, limits, stiffness → part strength) and keeps
+  its reactions. `PhysicsBackend`, `JoltWorld`, `JoltBackend` and `anim_physics_jolt` go away; games create a
+  `physics::World` and pass it.
+- ByteAnimation's logic tests run on `bytee::physics_fake`; its Jolt-backed tests become BytePhysics tests or
+  integration tests linking `bytee::physics_jolt`.
+- Samples: Ball Toss's balls, walls, contacts and movement use BytePhysics (no raw Jolt); contact events name the
+  part a ball struck; foot placement can raycast the level.
