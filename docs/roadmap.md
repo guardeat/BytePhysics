@@ -7,12 +7,13 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   implementation is chosen at build time (one implementation library per program, no virtual dispatch);
   articulations (ragdolls) are part of the API with batched drive / read; no mode wrapping a game's own engine
   objects; a character controller in v1; ByteMath for math, Jolt first.
-- [ ] **Step 1 — Build system.** CMake targets `bytee::physics`, `bytee::physics_jolt`, `bytee::physics_fake`;
-  presets (debug / release / asan / tsan), warnings as errors, LTO, sanitizers, `.clang-format` + `format` /
-  `format_check`, doctest and death-test harnesses, `config.hpp` with `BYTEE_PHYSICS_ASSERT`, ByteMath and Jolt
-  (pinned, optimized in Debug).
-- [ ] **Step 2 — World core.** `error.hpp`, `ids.hpp`, `layers.hpp`, `WorldDesc`, `World::create` / `step`, the Jolt
-  registry lease. Contract tests (creation, capacities, invalid descriptions) on Jolt and the fake.
+- [x] **Step 1 — Build system.** CMake (static library `bytee::physics`), presets (debug / release / asan / tsan),
+  warnings as errors, LTO, sanitizers, `.clang-format` + `format` / `format_check`, doctest and death-test harnesses,
+  `config.hpp` with `BYTEE_PHYSICS_ASSERT`, `error.hpp` (`Result`, `make_error`: the library's first source), ByteMath
+  from the sibling directory.
+- [ ] **Step 2 — World core.** `ids.hpp`, `layers.hpp`, `WorldDesc`, `World::create` / `step`; the implementation
+  libraries `bytee::physics_jolt` (Jolt fetched, pinned, optimized in Debug; the registry lease) and
+  `bytee::physics_fake`. Contract tests (creation, capacities, invalid descriptions) on both.
 - [ ] **Step 3 — Bodies & shapes.** Sphere, box, capsule; static / kinematic / dynamic; transforms, velocities,
   impulses, materials, sleeping, user data. Tests: falling, resting, bouncing, layers that do not collide.
 - [ ] **Step 4 — Queries.** Raycast (nearest, all), shape cast, overlap, `QueryFilter`.
