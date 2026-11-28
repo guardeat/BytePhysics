@@ -2,6 +2,7 @@
 
 // Private to bytee::physics_jolt: what a World is made of on Jolt (docs/architecture.md §10).
 
+#include "contact_collector.hpp"
 #include "jolt.hpp"
 #include "layer_filters.hpp"
 #include "registry.hpp"
@@ -39,6 +40,7 @@ struct WorldImpl {
     ObjectPairFilter object_pairs;
     JPH::TempAllocatorImpl temp_allocator;
     std::unique_ptr<JPH::JobSystem> job_system;
+    ContactCollector contacts; // before the system: it refers to the collector until it goes
     JPH::PhysicsSystem system;
     SlotMap<BodyTag, JoltBody> bodies;
     std::uint32_t bodies_added = 0; // since the broad phase was last optimized

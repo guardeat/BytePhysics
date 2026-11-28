@@ -44,11 +44,13 @@ WorldImpl::WorldImpl(const WorldDesc& desc)
     , object_pairs(desc.layers)
     , temp_allocator(temp_memory_bytes(desc.capacity))
     , job_system(make_job_system(desc.threads))
+    , contacts(desc.capacity.contact_events)
     , bodies(desc.capacity.bodies) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
                 object_vs_broad_phase, object_pairs);
     system.SetGravity(to_jolt(desc.gravity));
+    system.SetContactListener(&contacts);
 }
 
 } // namespace detail
@@ -76,6 +78,7 @@ void World::step(float seconds) {
         impl.system.OptimizeBroadPhase();
         impl.bodies_added = 0;
     }
+    impl.contacts.begin_step();
     const JPH::EPhysicsUpdateError errors =
         impl.system.Update(seconds, detail::collision_steps(seconds), &impl.temp_allocator, impl.job_system.get());
     BYTEE_PHYSICS_ASSERT(errors == JPH::EPhysicsUpdateError::None,
@@ -94,6 +97,14 @@ void World::set_gravity(math::Vec3 gravity) noexcept {
 
 const CollisionMatrix& World::layers() const noexcept {
     return impl_->layers;
+}
+
+std::span<const ContactEvent> World::contacts() const noexcept {
+    return impl_->contacts.events();
+}
+
+std::uint32_t World::dropped_contacts() const noexcept {
+    return impl_->contacts.dropped();
 }
 
 } // namespace bytee::physics

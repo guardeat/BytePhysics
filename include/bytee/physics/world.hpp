@@ -13,6 +13,7 @@
 #include <bytee/math/transform.hpp>
 #include <bytee/math/vec.hpp>
 #include <bytee/physics/body.hpp>
+#include <bytee/physics/contact.hpp>
 #include <bytee/physics/error.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
@@ -32,6 +33,7 @@ struct WorldCapacity {
     std::uint32_t bodies = 4096;
     std::uint32_t body_pairs = 16384;         // pairs of bodies whose bounds overlap, per step
     std::uint32_t contact_constraints = 8192; // touching pairs the solver handles, per step
+    std::uint32_t contact_events = 1024;      // contact events kept per step (World::contacts)
 };
 
 struct WorldDesc {
@@ -70,6 +72,12 @@ public:
     [[nodiscard]] math::Vec3 gravity() const noexcept;
     void set_gravity(math::Vec3 gravity) noexcept;
     [[nodiscard]] const CollisionMatrix& layers() const noexcept;
+
+    // Contact events (contact.hpp) of the last step: bodies that started touching during it, in no particular order
+    // (deterministic in single-threaded worlds). Valid until the next step. Beyond WorldCapacity::contact_events,
+    // events are dropped and counted.
+    [[nodiscard]] std::span<const ContactEvent> contacts() const noexcept;
+    [[nodiscard]] std::uint32_t dropped_contacts() const noexcept;
 
     // Bodies (body.hpp). Every function taking a BodyId asserts that it names a living body of this world.
     //

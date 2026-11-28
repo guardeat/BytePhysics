@@ -46,4 +46,12 @@ const CollisionMatrix& World::layers() const noexcept {
     return impl_->layers;
 }
 
+std::span<const ContactEvent> World::contacts() const noexcept {
+    return {};
+}
+
+std::uint32_t World::dropped_contacts() const noexcept {
+    return 0;
+}
+
 } // namespace bytee::physics

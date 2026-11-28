@@ -1,0 +1,13 @@
+# ThreadSanitizer suppressions for the tsan preset (tests/CMakeLists.txt passes this file through TSAN_OPTIONS).
+#
+# Jolt's debug Mutex / SharedMutex (Jolt/Core/Mutex.h, only with JPH_ENABLE_ASSERTS, which Jolt turns on in every
+# Debug build) keep the owning thread's id for an assert, and try_lock() reads it before taking the lock:
+#     JPH_ASSERT(mLockedThreadID != std::this_thread::get_id());
+# Provably harmless: a thread only compares that field with its own id, and the only writer of its own id is itself
+# (while holding the lock), so a racing read can never make the comparison wrong. Jolt is built optimized without
+# debug symbols, so try_lock() appears inlined into PhysicsLock::sLock / sLockShared, the frames named here; they
+# touch nothing but the mutex.
+race:JPH::Mutex::try_lock
+race:JPH::SharedMutex::try_lock
+race:JPH::PhysicsLock::sLock
+race:JPH::PhysicsLock::sLockShared

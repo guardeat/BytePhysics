@@ -19,6 +19,9 @@ TEST_CASE("A world is created from a description and stepped") {
     world->step(1.0f / 60.0f);
     world->step(0.25f); // longer than a collision step
 
+    CHECK(world->contacts().empty());
+    CHECK(world->dropped_contacts() == 0);
+
     world->set_gravity({0.0f, 0.0f, 0.0f});
     CHECK(world->gravity().y == 0.0f);
 }
@@ -50,6 +53,7 @@ TEST_CASE("Impossible descriptions are refused") {
     CHECK(refused({.capacity = {.bodies = 0}}));
     CHECK(refused({.capacity = {.body_pairs = 0}}));
     CHECK(refused({.capacity = {.contact_constraints = 0}}));
+    CHECK(refused({.capacity = {.contact_events = 0}}));
     CHECK(refused({.threads = physics::World::k_max_threads + 1}));
 }
 

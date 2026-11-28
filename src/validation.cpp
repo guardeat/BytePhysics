@@ -10,10 +10,12 @@ Result<void> validate(const WorldDesc& desc) {
                           desc.gravity.y, desc.gravity.z);
     }
     const WorldCapacity& capacity = desc.capacity;
-    if (capacity.bodies == 0 || capacity.body_pairs == 0 || capacity.contact_constraints == 0) {
+    if (capacity.bodies == 0 || capacity.body_pairs == 0 || capacity.contact_constraints == 0 ||
+        capacity.contact_events == 0) {
         return make_error(ErrorCode::InvalidArgument,
-                          "every capacity must be positive (bodies {}, body pairs {}, contact constraints {})",
-                          capacity.bodies, capacity.body_pairs, capacity.contact_constraints);
+                          "every capacity must be positive (bodies {}, body pairs {}, contact constraints {}, contact "
+                          "events {})",
+                          capacity.bodies, capacity.body_pairs, capacity.contact_constraints, capacity.contact_events);
     }
     if (desc.threads > World::k_max_threads) {
         return make_error(ErrorCode::InvalidArgument, "{} threads: a world uses at most {}", desc.threads,

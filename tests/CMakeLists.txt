@@ -15,6 +15,10 @@ function(bytee_physics_add_test_executable name)
         add_test(NAME ${name}.${stem} COMMAND ${name} "--source-file=*${source}")
         # A filter that selects nothing would pass silently.
         set_tests_properties(${name}.${stem} PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+        if(BYTEE_PHYSICS_SANITIZE STREQUAL "thread")
+            set_tests_properties(${name}.${stem} PROPERTIES
+                ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tsan_suppressions.txt")
+        endif()
     endforeach()
 endfunction()
 
@@ -36,6 +40,7 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
     bytee_physics_add_test_executable(bytee_physics_jolt_tests
         SOURCES ${bytee_physics_contract_tests}
                 jolt/test_bodies_simulated.cpp
+                jolt/test_contacts.cpp
                 jolt/test_queries.cpp
         LIBRARIES bytee::physics_jolt
     )

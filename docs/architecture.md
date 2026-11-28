@@ -181,7 +181,8 @@ for (const physics::ContactEvent& contact : world->contacts()) {
 - Contact events: bodies that started touching during the last step, with the closing speed at first touch — what a
   game turns into hits, sounds or damage. Contacts within one articulation are not reported. Events are collected
   inside the step (thread-safely, into the capacity set at creation) and read afterwards; no user code runs during a
-  step. Later: "stopped touching" events and per-pair filters.
+  step. Beyond `WorldCapacity::contact_events` events are dropped and counted (`dropped_contacts()`). Later:
+  "stopped touching" events and per-pair filters.
 
 ## 10. Jolt implementation (`bytee::physics_jolt`)
 - One `JPH::PhysicsSystem` per `World`, Jolt's temp allocator and job system sized from the `WorldDesc`.
@@ -224,7 +225,8 @@ const physics::CharacterState state = world->character(player); // position, vel
   linking `bytee::physics` publicly). ByteMath from `BYTEE_PHYSICS_BYTEMATH_DIR` unless a `bytee::math` target exists;
   Jolt fetched (pinned) unless a `Jolt` target exists.
 - Presets `debug`, `release` (LTO), `asan`, `tsan`; Jolt is compiled optimized in Debug too (unoptimized it dominates
-  every debug step).
+  every debug step). The tsan preset runs tests with `tests/tsan_suppressions.txt`: one documented, provably
+  harmless race in Jolt's debug-only mutex owner check.
 - Tests (doctest): per area, linked with the Jolt implementation; **contract tests** — behaviour any implementation
   must have (ids, validation, capacities, the articulation contract) — compiled once per implementation; the fake's
   own tests; death tests for the asserts; zero-allocation tests for per-frame calls.
