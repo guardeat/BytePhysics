@@ -38,6 +38,7 @@ include/bytee/physics/
   contact.hpp       ContactEvent
   character.hpp     CharacterDesc, CharacterState
   world.hpp         WorldDesc, World
+  fixed_stepper.hpp FixedStepper: fixed steps from frame times
   detail/           internals implementations need: validation, SlotMap, WorldCore (records), WorldAccess
 src/                engine-independent code: validation, errors, layers, shapes
 front/              the front-end: every World function, written once, compiled into each implementation;
@@ -104,6 +105,10 @@ world->step(1.0f / 60.0f);
 - `WorldDesc`: gravity, collision matrix, capacities (bodies, constraints, contact events per step, body pairs),
   worker threads for the step (0: the caller's thread only).
 - `step(seconds)` advances the simulation; afterwards `contacts()` lists what touched during it (§9).
+- Fixed steps: `FixedStepper` (header-only, any implementation) turns frame times into fixed steps —
+  `advance(frame_seconds, [&](float dt) { drive...; world.step(dt); read contacts...; })` or `advance(world, seconds)` —
+  carrying the leftover over, capping catch-up steps per frame (the backlog of a hitch is dropped), and giving
+  `alpha()` for render interpolation. This is what ByteAnimation's `JoltWorld::step` did.
 - Layers: up to 32 named layers; the matrix is symmetric. Static bodies are kept apart from moving ones internally
   (the engine's broad phase), so users only think in layers.
 

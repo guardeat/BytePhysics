@@ -9,6 +9,7 @@
 #include <bytee/physics/constraint.hpp>
 #include <bytee/physics/contact.hpp>
 #include <bytee/physics/error.hpp>
+#include <bytee/physics/fixed_stepper.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
 #include <bytee/physics/query.hpp>

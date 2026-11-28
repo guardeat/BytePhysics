@@ -22,10 +22,10 @@ function(bytee_physics_add_test_executable name)
     endforeach()
 endfunction()
 
-# The API on its own: errors, the assert macro, ids, layers.
+# The API on its own: errors, the assert macro, ids, layers, shapes, SlotMap, FixedStepper.
 bytee_physics_add_test_executable(bytee_physics_api_tests
-    SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp test_ids.cpp test_layers.cpp test_shapes.cpp
-            test_slot_map.cpp
+    SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp test_fixed_stepper.cpp test_ids.cpp test_layers.cpp
+            test_shapes.cpp test_slot_map.cpp
     LIBRARIES bytee::physics
 )
 
@@ -36,6 +36,7 @@ set(bytee_physics_contract_tests
     contract/test_bodies.cpp
     contract/test_characters.cpp
     contract/test_constraints.cpp
+    contract/test_fixed_stepper.cpp
     contract/test_queries.cpp
 )
 

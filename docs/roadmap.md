@@ -31,7 +31,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   errors) and compiled into each implementation, which supplies only engine functions (`front/engine.hpp`);
   validation split by area; implementations reach a world through `detail::WorldAccess`; shared test fixtures.
   Jolt's bounded broad-phase allocation accepted as the one documented exception.
-- [ ] **Step 11 — Fixed-timestep stepper.** `FixedStepper`: an accumulator stepping in fixed steps with a cap on catch-up
+- [x] **Step 11 — Fixed-timestep stepper.** `FixedStepper`: an accumulator stepping in fixed steps with a cap on catch-up
   steps per frame and the leftover fraction for interpolation (what ByteAnimation's `JoltWorld::step` did).
 - [ ] **Step 12 — Introspection and runtime changes.** `shape(id)`, iterating bodies; changing a body's motion type
   (animated ↔ simulated), layer and material; characters given an inner body so queries and contacts see them.
