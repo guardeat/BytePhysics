@@ -6,6 +6,7 @@ add_library(bytee_physics_jolt STATIC
     articulation_build.cpp
     articulations.cpp
     bodies.cpp
+    characters.cpp
     constraints.cpp
     contact_collector.cpp
     joints.cpp

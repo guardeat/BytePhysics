@@ -47,12 +47,14 @@ WorldImpl::WorldImpl(const WorldDesc& desc)
     , contacts(bodies, desc.capacity.contact_events) // binds to `bodies`, constructed below; read only in steps
     , bodies(desc.capacity.bodies)
     , constraints(desc.capacity.constraints)
-    , articulations(desc.capacity.articulations) {
+    , articulations(desc.capacity.articulations)
+    , characters(desc.capacity.characters) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
                 object_vs_broad_phase, object_pairs);
     system.SetGravity(to_jolt(desc.gravity));
     system.SetContactListener(&contacts);
+    character_collision.mCharacters.reserve(desc.capacity.characters);
 }
 
 WorldImpl::~WorldImpl() {

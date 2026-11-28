@@ -38,6 +38,13 @@ struct FakeArticulation {
     std::vector<PartDrive> drives; // one per part, sized at creation
 };
 
+// A character as the fake keeps it: it moves exactly at its desired velocity, through everything, never grounded.
+struct FakeCharacter {
+    math::Vec3 position;
+    math::Quat rotation;
+    math::Vec3 velocity;
+};
+
 struct WorldImpl {
     math::Vec3 gravity;
     CollisionMatrix layers;
@@ -45,6 +52,7 @@ struct WorldImpl {
     SlotMap<BodyTag, FakeBody> bodies{capacity.bodies};
     SlotMap<ConstraintTag, FakeConstraint> constraints{capacity.constraints};
     SlotMap<ArticulationTag, FakeArticulation> articulations{capacity.articulations};
+    SlotMap<CharacterTag, FakeCharacter> characters{capacity.characters};
 };
 
 } // namespace bytee::physics::detail

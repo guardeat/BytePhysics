@@ -14,6 +14,7 @@
 #include <bytee/math/vec.hpp>
 #include <bytee/physics/articulation.hpp>
 #include <bytee/physics/body.hpp>
+#include <bytee/physics/character.hpp>
 #include <bytee/physics/constraint.hpp>
 #include <bytee/physics/contact.hpp>
 #include <bytee/physics/error.hpp>
@@ -35,6 +36,7 @@ struct WorldCapacity {
     std::uint32_t bodies = 4096;
     std::uint32_t constraints = 4096;
     std::uint32_t articulations = 256;
+    std::uint32_t characters = 64;
     std::uint32_t body_pairs = 16384;         // pairs of bodies whose bounds overlap, per step
     std::uint32_t contact_constraints = 8192; // touching pairs the solver handles, per step
     std::uint32_t contact_events = 1024;      // contact events kept per step (World::contacts)
@@ -173,6 +175,23 @@ public:
     // The linear speed of the fastest part (m/s).
     [[nodiscard]] float max_speed(ArticulationId articulation) const noexcept;
     [[nodiscard]] bool is_asleep(ArticulationId articulation) const noexcept;
+
+    // Characters (character.hpp). Every function taking a CharacterId asserts that it names a living character.
+    //
+    // ErrorCode::InvalidArgument for an impossible description; ErrorCode::CapacityExceeded when the world holds
+    // WorldCapacity::characters characters. Characters collide with bodies and with each other, but are not bodies:
+    // queries and contact events do not see them.
+    [[nodiscard]] Result<CharacterId> create_character(const CharacterDesc& desc);
+    void destroy_character(CharacterId character) noexcept;
+    [[nodiscard]] bool contains(CharacterId character) const noexcept; // false once destroyed
+    [[nodiscard]] std::uint32_t character_count() const noexcept;
+    // Moves the character for `seconds` (> 0), outside the step (before or after it). Horizontally it goes at the
+    // desired velocity (m/s) as far as walls, slopes and stairs let it; vertically gravity pulls it, and a positive
+    // desired y is a jump, taken only from walkable ground. It rides moving platforms and pushes dynamic bodies.
+    void move_character(CharacterId character, math::Vec3 desired_velocity, float seconds) noexcept;
+    [[nodiscard]] CharacterState character(CharacterId character) const noexcept;
+    // Teleports the character (feet position, facing about +Y) and stops it.
+    void set_character_transform(CharacterId character, math::Vec3 position, math::Quat rotation) noexcept;
 
     // Queries (query.hpp): they never change the world. Directions are unit length and distances positive
     // (asserted); spans are filled from the front.

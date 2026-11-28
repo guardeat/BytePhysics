@@ -6,8 +6,10 @@
 
 #include <bytee/physics/articulation.hpp>
 #include <bytee/physics/ids.hpp>
+#include <bytee/physics/layers.hpp>
 
 #include <Jolt/Physics/Body/BodyID.h>
+#include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/CollisionGroup.h>
 #include <Jolt/Physics/Constraints/SixDOFConstraint.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
@@ -58,6 +60,12 @@ struct JoltArticulation {
     std::vector<BodyId> parts;                   // the parts' bodies, by part index
     std::vector<JPH::TwoBodyConstraint*> joints; // part i's joint to its parent at i - 1 (owned by the ragdoll)
     PartSprings springs;
+};
+
+struct JoltCharacter {
+    JPH::Ref<JPH::CharacterVirtual> character;
+    Layer layer;
+    float step_height = 0.0f;
 };
 
 } // namespace bytee::physics::detail

@@ -4,6 +4,7 @@
 
 #include <bytee/physics/articulation.hpp>
 #include <bytee/physics/body.hpp>
+#include <bytee/physics/character.hpp>
 #include <bytee/physics/config.hpp>
 #include <bytee/physics/constraint.hpp>
 #include <bytee/physics/contact.hpp>

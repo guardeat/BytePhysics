@@ -70,3 +70,10 @@ void bytee::tests::death::destroy_part_body() {
     const physics::ArticulationId body = *world.create_articulation({.parts = {&k_single_part, 1}});
     world.destroy_body(world.part_body(body, 0));
 }
+
+void bytee::tests::death::stale_character_id() {
+    physics::World world = *physics::World::create();
+    const physics::CharacterId player = *world.create_character({});
+    world.destroy_character(player);
+    world.move_character(player, {}, 0.1f);
+}

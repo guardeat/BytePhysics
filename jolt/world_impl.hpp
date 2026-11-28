@@ -38,6 +38,8 @@ struct WorldImpl {
     SlotMap<BodyTag, JoltBody> bodies;
     SlotMap<ConstraintTag, JoltConstraint> constraints; // after the system: released before it
     SlotMap<ArticulationTag, JoltArticulation> articulations;
+    JPH::CharacterVsCharacterCollisionSimple character_collision; // before the characters: they refer to it
+    SlotMap<CharacterTag, JoltCharacter> characters;
     std::uint32_t bodies_added = 0; // since the broad phase was last optimized
 
     // The interfaces for use outside a step (a world is used by one thread at a time: no locking needed).

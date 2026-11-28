@@ -6,6 +6,7 @@
 #include <bytee/math/transform.hpp>
 #include <bytee/physics/articulation.hpp>
 #include <bytee/physics/body.hpp>
+#include <bytee/physics/character.hpp>
 #include <bytee/physics/config.hpp>
 #include <bytee/physics/constraint.hpp>
 #include <bytee/physics/error.hpp>
@@ -36,6 +37,9 @@ namespace bytee::physics::detail {
 
 // Every rule of an articulation description; `layers` is the world's matrix.
 [[nodiscard]] Result<void> validate(const ArticulationDesc& desc, const CollisionMatrix& layers);
+
+// Every rule of a character description; `layers` is the world's matrix.
+[[nodiscard]] Result<void> validate(const CharacterDesc& desc, const CollisionMatrix& layers);
 
 // A span passed for an articulation holds one entry per part.
 inline void assert_part_span([[maybe_unused]] std::size_t size, [[maybe_unused]] std::size_t parts,

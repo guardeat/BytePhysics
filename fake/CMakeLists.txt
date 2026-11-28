@@ -2,6 +2,7 @@
 add_library(bytee_physics_fake STATIC
     articulations.cpp
     bodies.cpp
+    characters.cpp
     constraints.cpp
     queries.cpp
     world.cpp

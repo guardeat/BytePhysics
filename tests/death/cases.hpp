@@ -19,5 +19,6 @@ void destroy_held_body();
 void wrong_joint_kind();
 void drive_span_size();
 void destroy_part_body();
+void stale_character_id();
 
 } // namespace bytee::tests::death

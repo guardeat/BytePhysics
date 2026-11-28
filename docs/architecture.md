@@ -210,13 +210,16 @@ for (const physics::ContactEvent& contact : world->contacts()) {
 ## 11. Character controller
 ```cpp
 const physics::CharacterId player = *world->create_character({
-    .capsule = {.radius = 0.3f, .half_height = 0.6f}, .position = {0, 0, 0},
+    .capsule = {.radius = 0.3f, .half_height = 0.6f}, .position = {0, 0, 0},   // position: the feet
     .layer = characters, .max_slope = math::radians(45.0f), .step_height = 0.3f});
 world->move_character(player, desired_velocity, dt); // gravity, sliding along walls, stepping up, pushing props
-const physics::CharacterState state = world->character(player); // position, velocity, grounded, ground normal
+const physics::CharacterState state = world->character(player); // position, velocity, ground (normal, velocity, body)
 ```
-- A kinematic capsule: the user says where it wants to go, the controller says where it can. It pushes dynamic
-  bodies it walks into (with a mass of its own) and stands on moving platforms.
+- A kinematic capsule (Jolt `CharacterVirtual`, moved with `ExtendedUpdate`): the user says where it wants to go,
+  the controller says where it can. Horizontal motion follows the desired velocity; gravity pulls it; a positive
+  desired y is a jump, taken only from walkable ground. It pushes dynamic bodies (`mass`, `max_push_force`), rides
+  moving platforms and collides with other characters.
+- Characters are not bodies: queries and contact events do not see them (v1).
 - Animation drives the visible body (a physical character's articulation follows the controller's position);
   the controller decides where the character is.
 
