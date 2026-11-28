@@ -38,8 +38,8 @@ include/bytee/physics/
   contact.hpp       ContactEvent, PartRef
   character.hpp     CharacterDesc, CharacterState
   world.hpp         WorldDesc, World
-  detail/           internals inline code needs
-src/                engine-independent code: validation, errors
+  detail/           internals inline code and implementations need: validation, SlotMap
+src/                engine-independent code: validation, errors, layers
 jolt/               bytee::physics_jolt: World's definitions on Jolt, private headers
 fake/               bytee::physics_fake: World's definitions, scripted
 tests/              doctest tests (contract tests run against each implementation), death tests

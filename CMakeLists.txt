@@ -33,6 +33,8 @@ bytee_physics_add_bytemath()
 # world; docs/architecture.md §4).
 add_library(bytee_physics STATIC
     src/error.cpp
+    src/layers.cpp
+    src/validation.cpp
 )
 add_library(bytee::physics ALIAS bytee_physics)
 target_include_directories(bytee_physics PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
@@ -44,6 +46,12 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON")
 elseif(BYTEE_PHYSICS_ASSERTS STREQUAL "OFF")
     target_compile_definitions(bytee_physics PUBLIC BYTEE_PHYSICS_DISABLE_ASSERTS)
 endif()
+
+# The implementations: a program links exactly one (docs/architecture.md §4).
+if(BYTEE_PHYSICS_BUILD_JOLT)
+    add_subdirectory(jolt)
+endif()
+add_subdirectory(fake)
 
 if(BYTEE_PHYSICS_BUILD_TESTS)
     enable_testing()

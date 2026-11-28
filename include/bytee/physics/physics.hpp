@@ -4,3 +4,6 @@
 
 #include <bytee/physics/config.hpp>
 #include <bytee/physics/error.hpp>
+#include <bytee/physics/ids.hpp>
+#include <bytee/physics/layers.hpp>
+#include <bytee/physics/world.hpp>

@@ -16,16 +16,35 @@ function(bytee_physics_add_test_executable name)
     endforeach()
 endfunction()
 
-# The API on its own: errors and the assert macro.
+# The API on its own: errors, the assert macro, ids, layers.
 bytee_physics_add_test_executable(bytee_physics_api_tests
-    SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp
+    SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp test_ids.cpp test_layers.cpp
     LIBRARIES bytee::physics
+)
+
+# Contract tests: behaviour every implementation must have, compiled once per implementation.
+set(bytee_physics_contract_tests
+    contract/test_world.cpp
+)
+
+if(BYTEE_PHYSICS_BUILD_JOLT)
+    bytee_physics_add_test_executable(bytee_physics_jolt_tests
+        SOURCES ${bytee_physics_contract_tests}
+        LIBRARIES bytee::physics_jolt
+    )
+endif()
+
+bytee_physics_add_test_executable(bytee_physics_fake_tests
+    SOURCES ${bytee_physics_contract_tests}
+    LIBRARIES bytee::physics_fake
 )
 
 # Death tests: one program runs the case named by its argument, which must abort with the expected report. One ctest
 # entry per case.
-add_executable(bytee_physics_death_tests death/main.cpp death/assert_failure.cpp)
-target_link_libraries(bytee_physics_death_tests PRIVATE bytee::physics)
+# Asserts compile out without BYTEE_PHYSICS_ENABLE_ASSERTS, so the API's cases only exist in builds that have them;
+# assert_failure forces them on in its own file and runs everywhere.
+add_executable(bytee_physics_death_tests death/main.cpp death/assert_failure.cpp death/world_misuse.cpp)
+target_link_libraries(bytee_physics_death_tests PRIVATE bytee::physics_fake)
 bytee_physics_configure_target(bytee_physics_death_tests)
 
 function(bytee_physics_add_death_case name expected)
@@ -38,3 +57,10 @@ endfunction()
 # The assert macro itself (asserts forced on in its source file, so it runs in every preset).
 bytee_physics_add_death_case(assert_failure
     "tests[/\\\\]death[/\\\\]assert_failure.cpp:18: in '[^']*assert_failure[^']*'.*condition: joint < count.*message:   joint 7 out of range [[]0, 4[)]")
+
+# The API's asserts (on in Debug presets, or with BYTEE_PHYSICS_ASSERTS=ON).
+if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON" OR (BYTEE_PHYSICS_ASSERTS STREQUAL "AUTO" AND CMAKE_BUILD_TYPE MATCHES "^(Debug|)$"))
+    bytee_physics_add_death_case(step_not_positive "condition: seconds > 0.0f.*message:   step of 0 s: must be positive")
+    bytee_physics_add_death_case(gravity_not_finite "message:   gravity [(]0, inf, 0[)] is not finite")
+    bytee_physics_add_death_case(layer_not_in_matrix "message:   layers 0 and 5: the matrix has 1 layers")
+endif()

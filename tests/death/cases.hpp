@@ -9,4 +9,9 @@ namespace bytee::tests::death {
 // The assert macro itself (assert_failure.cpp).
 void assert_failure();
 
+// World and layers misuse (world_misuse.cpp).
+void step_not_positive();
+void gravity_not_finite();
+void layer_not_in_matrix();
+
 } // namespace bytee::tests::death

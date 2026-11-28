@@ -11,7 +11,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   warnings as errors, LTO, sanitizers, `.clang-format` + `format` / `format_check`, doctest and death-test harnesses,
   `config.hpp` with `BYTEE_PHYSICS_ASSERT`, `error.hpp` (`Result`, `make_error`: the library's first source), ByteMath
   from the sibling directory.
-- [ ] **Step 2 — World core.** `ids.hpp`, `layers.hpp`, `WorldDesc`, `World::create` / `step`; the implementation
+- [x] **Step 2 — World core.** `ids.hpp`, `layers.hpp`, `WorldDesc`, `World::create` / `step`; the implementation
   libraries `bytee::physics_jolt` (Jolt fetched, pinned, optimized in Debug; the registry lease) and
   `bytee::physics_fake`. Contract tests (creation, capacities, invalid descriptions) on both.
 - [ ] **Step 3 — Bodies & shapes.** Sphere, box, capsule; static / kinematic / dynamic; transforms, velocities,

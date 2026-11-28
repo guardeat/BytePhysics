@@ -1,0 +1,12 @@
+# bytee::physics_jolt — the API implemented with Jolt Physics (docs/architecture.md §10). Jolt is linked privately and
+# never appears in a public header.
+bytee_physics_fetch_jolt()
+
+add_library(bytee_physics_jolt STATIC
+    layer_filters.cpp
+    registry.cpp
+    world.cpp
+)
+add_library(bytee::physics_jolt ALIAS bytee_physics_jolt)
+target_link_libraries(bytee_physics_jolt PUBLIC bytee::physics PRIVATE Jolt)
+bytee_physics_configure_target(bytee_physics_jolt)

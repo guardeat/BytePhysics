@@ -1,4 +1,5 @@
-# Dependencies. The API depends only on ByteMath; doctest is for tests, pinned by SHA-256.
+# Dependencies. The API depends only on ByteMath; Jolt is for bytee::physics_jolt and doctest for tests, both pinned
+# by SHA-256.
 
 include(FetchContent)
 
@@ -26,4 +27,47 @@ function(bytee_physics_add_bytemath)
         message(FATAL_ERROR "ByteMath not found in BYTEE_PHYSICS_BYTEMATH_DIR='${BYTEE_PHYSICS_BYTEMATH_DIR}'")
     endif()
     add_subdirectory("${BYTEE_PHYSICS_BYTEMATH_DIR}" "${PROJECT_BINARY_DIR}/_deps/bytemath" EXCLUDE_FROM_ALL)
+endfunction()
+
+# Jolt Physics for bytee::physics_jolt (linked privately). Built with its own CMake: no tools, tests, GPU compute,
+# debug renderer or profiler; floating-point exception traps off (they would fire in other code running during a
+# step); its own warning flags off (third-party code); its headers are SYSTEM includes for our targets. Single
+# precision (jolt/jolt.hpp refuses a double-precision build).
+function(bytee_physics_fetch_jolt)
+    if(TARGET Jolt)
+        return()
+    endif()
+    foreach(option IN ITEMS ENABLE_ALL_WARNINGS OVERRIDE_CXX_FLAGS INTERPROCEDURAL_OPTIMIZATION
+                            FLOATING_POINT_EXCEPTIONS_ENABLED DEBUG_RENDERER_IN_DEBUG_AND_RELEASE
+                            PROFILER_IN_DEBUG_AND_RELEASE ENABLE_OBJECT_STREAM ENABLE_INSTALL GENERATE_DEBUG_SYMBOLS
+                            JPH_USE_DX12 JPH_USE_VK JPH_USE_MTL JPH_USE_CPU_COMPUTE
+                            TARGET_UNIT_TESTS TARGET_HELLO_WORLD TARGET_PERFORMANCE_TEST TARGET_SAMPLES TARGET_VIEWER)
+        set(${option} OFF CACHE BOOL "" FORCE)
+    endforeach()
+    # The features turned off above leave some of Jolt's source files empty; macOS ranlib warns about each empty
+    # object file ("has no symbols"). Provably harmless, so silenced for Jolt only (this function's scope).
+    # Apple's ar builds the symbol table itself (warning too), so it skips it (S) and the quiet ranlib builds it.
+    if(APPLE)
+        set(CMAKE_CXX_ARCHIVE_CREATE "<CMAKE_AR> Sqc <TARGET> <LINK_FLAGS> <OBJECTS>")
+        set(CMAKE_CXX_ARCHIVE_APPEND "<CMAKE_AR> Sq <TARGET> <LINK_FLAGS> <OBJECTS>")
+        set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> -no_warning_for_no_symbols -c <TARGET>")
+    endif()
+    # Jolt is optimized in Debug too (below): MSVC refuses /O2 with the runtime checks, so they are dropped for Jolt
+    # only (this function's scope).
+    string(REPLACE "/RTC1" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    FetchContent_Declare(jolt
+        URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.6.0.tar.gz
+        URL_HASH SHA256=6e069ee0172478cc78182047aac87e5310ba14a67a53348ae14cc37801fd3f8e
+        SOURCE_SUBDIR Build
+        SYSTEM
+    )
+    FetchContent_MakeAvailable(jolt)
+    # Unoptimized, Jolt dominates every debug step; optimizing it keeps Debug builds usable while our own code stays
+    # unoptimized and debuggable. Sanitizer flags still apply (they are not optimization flags), and Jolt's asserts
+    # still follow the build type.
+    if(MSVC)
+        target_compile_options(Jolt PRIVATE /W0 "$<$<CONFIG:Debug>:/O2;/Ob2>")
+    else()
+        target_compile_options(Jolt PRIVATE -w $<$<CONFIG:Debug>:-O2>)
+    endif()
 endfunction()
