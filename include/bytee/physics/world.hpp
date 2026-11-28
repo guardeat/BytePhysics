@@ -13,6 +13,7 @@
 #include <bytee/math/transform.hpp>
 #include <bytee/math/vec.hpp>
 #include <bytee/physics/body.hpp>
+#include <bytee/physics/constraint.hpp>
 #include <bytee/physics/contact.hpp>
 #include <bytee/physics/error.hpp>
 #include <bytee/physics/ids.hpp>
@@ -31,6 +32,7 @@ namespace bytee::physics {
 // Fixed when the world is created: nothing grows while it runs.
 struct WorldCapacity {
     std::uint32_t bodies = 4096;
+    std::uint32_t constraints = 4096;
     std::uint32_t body_pairs = 16384;         // pairs of bodies whose bounds overlap, per step
     std::uint32_t contact_constraints = 8192; // touching pairs the solver handles, per step
     std::uint32_t contact_events = 1024;      // contact events kept per step (World::contacts)
@@ -120,6 +122,32 @@ public:
 
     [[nodiscard]] std::uint64_t user_data(BodyId body) const noexcept;
     void set_user_data(BodyId body, std::uint64_t user_data) noexcept;
+
+    // Constraints (constraint.hpp). Every function taking a ConstraintId asserts that it names a living constraint
+    // of the kind it works on.
+    //
+    // The bodies must be living bodies of this world (asserted). ErrorCode::InvalidArgument for an impossible
+    // description (non-unit axes, min > max, angles out of range, a body joined to itself, no dynamic body);
+    // ErrorCode::CapacityExceeded when the world holds WorldCapacity::constraints constraints. A body cannot be
+    // destroyed while constraints hold it (asserted).
+    [[nodiscard]] Result<ConstraintId> create_constraint(const ConstraintDesc& desc);
+    void destroy_constraint(ConstraintId constraint) noexcept;
+    [[nodiscard]] bool contains(ConstraintId constraint) const noexcept; // false once destroyed
+    [[nodiscard]] std::uint32_t constraint_count() const noexcept;
+
+    // A motor's mode, spring and force limit: hinge and swing-twist joints' motor, six-DOF joints' rotation motor.
+    void set_motor(ConstraintId constraint, const Motor& motor) noexcept;
+    void set_translation_motor(ConstraintId constraint, const Motor& motor) noexcept; // six-DOF joints
+    // Hinges: the target angle (radians, Position) or angular velocity (rad/s, Velocity).
+    void set_motor_target(ConstraintId constraint, float target) noexcept;
+    // Swing-twist and six-DOF joints, Position motors: a's target rotation relative to b, in the joint's frame.
+    void set_motor_target(ConstraintId constraint, math::Quat rotation) noexcept;
+    // Swing-twist and six-DOF joints, Velocity motors: a's target angular velocity relative to b (rad/s, joint frame).
+    void set_motor_velocity(ConstraintId constraint, math::Vec3 angular_velocity) noexcept;
+    // Six-DOF joints: a's target offset (meters, Position) or velocity (m/s, Velocity) in the joint's frame.
+    void set_translation_target(ConstraintId constraint, math::Vec3 target) noexcept;
+    // Hinges: the current angle (radians, 0 as created).
+    [[nodiscard]] float hinge_angle(ConstraintId constraint) const noexcept;
 
     // Queries (query.hpp): they never change the world. Directions are unit length and distances positive
     // (asserted); spans are filled from the front.

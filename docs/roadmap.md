@@ -19,7 +19,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 - [x] **Step 4 — Queries.** Raycast (nearest, all), shape cast, overlap, `QueryFilter`.
 - [x] **Step 5 — Contact events.** Collected during the step into a preallocated buffer, read afterwards; closing
   speed; no events inside an articulation.
-- [ ] **Step 6 — Constraints & motors.** Fixed, hinge, swing-twist, six-DOF; limits; position / velocity motors.
+- [x] **Step 6 — Constraints & motors.** Fixed, hinge, swing-twist, six-DOF; limits; position / velocity motors.
 - [ ] **Step 7 — Articulations.** `create_articulation`, batched `drive` / `read`, `teleport`, impulses, speed, sleep,
   `part_body`, contact events naming parts — ported from ByteAnimation's Jolt ragdoll store, with its tests.
 - [ ] **Step 8 — Character controller.** Capsule mover: slide, step up, slopes, pushing dynamic bodies, grounded state.

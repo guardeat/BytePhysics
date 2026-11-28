@@ -22,6 +22,12 @@ struct FakeBody {
     std::optional<math::Transform> kinematic_target; // reached at the next step
     bool asleep = false;
     std::uint64_t user_data = 0;
+    std::uint32_t constraints = 0; // constraints holding the body
+};
+
+// A constraint as the fake keeps it: its description, with motors changed as told.
+struct FakeConstraint {
+    ConstraintDesc desc;
 };
 
 struct WorldImpl {
@@ -29,6 +35,7 @@ struct WorldImpl {
     CollisionMatrix layers;
     WorldCapacity capacity;
     SlotMap<BodyTag, FakeBody> bodies{capacity.bodies};
+    SlotMap<ConstraintTag, FakeConstraint> constraints{capacity.constraints};
 };
 
 } // namespace bytee::physics::detail

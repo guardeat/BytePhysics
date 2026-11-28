@@ -36,3 +36,17 @@ void bytee::tests::death::impulse_on_static_body() {
     const physics::BodyId wall = *world.create_body({.motion = physics::MotionType::Static});
     world.add_impulse(wall, {1.0f, 0.0f, 0.0f});
 }
+
+void bytee::tests::death::destroy_held_body() {
+    physics::World world = *physics::World::create();
+    const physics::BodyId body = *world.create_body({});
+    static_cast<void>(*world.create_constraint({.a = body}));
+    world.destroy_body(body);
+}
+
+void bytee::tests::death::wrong_joint_kind() {
+    physics::World world = *physics::World::create();
+    const physics::BodyId body = *world.create_body({});
+    const physics::ConstraintId fixed = *world.create_constraint({.a = body});
+    world.set_motor_target(fixed, 1.0f);
+}

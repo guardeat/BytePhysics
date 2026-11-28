@@ -23,6 +23,8 @@ constexpr std::array k_cases{
     DeathCase{"layer_not_in_matrix", death::layer_not_in_matrix},
     DeathCase{"stale_body_id", death::stale_body_id},
     DeathCase{"impulse_on_static_body", death::impulse_on_static_body},
+    DeathCase{"destroy_held_body", death::destroy_held_body},
+    DeathCase{"wrong_joint_kind", death::wrong_joint_kind},
 };
 
 } // namespace

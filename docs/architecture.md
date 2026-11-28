@@ -129,17 +129,23 @@ const math::Transform where = world->transform(ball);
 ## 7. Constraints and motors
 ```cpp
 const physics::ConstraintId hinge = *world->create_constraint({
-    .a = door, .b = std::nullopt,                         // none: the world
+    .a = door, .b = std::nullopt,                         // a: what the joint moves; b: what it hangs from (none: the world)
     .joint = physics::HingeJoint{.anchor = {...}, .axis = math::axis::y,
-                                 .limits = {.min = -1.5f, .max = 1.5f},
+                                 .limits = physics::Limits{.min = -1.5f, .max = 1.5f},
                                  .motor = {.mode = physics::MotorMode::Position, .frequency = 4.0f}},
 });
 world->set_motor_target(hinge, 0.8f);
 ```
-- Joints v1: fixed, hinge (one axis, limits), swing-twist (a cone and a twist range: shoulders, hips), six-DOF (each
-  axis free, limited or locked, with motors: the anchor that pulls an articulation's root to a target).
-- `Motor`: off, position (spring toward a target with a frequency and damping ratio) or velocity; maximum force /
-  torque. Motor targets are set per constraint, or per part in an articulation's batched drive (§8).
+- Joints v1: fixed, hinge (one axis, optional limits), swing-twist (a cone and a twist range: shoulders, hips), six-DOF
+  (each axis locked, free or limited — `AxisLimit` = `std::variant<LockedAxis, FreeAxis, Limits>` — with
+  translation and rotation motors: the anchor that pulls an articulation's root to a target).
+- Frames are given in world space at creation; angles and offsets are 0 in the creation pose and motor targets
+  describe a relative to b (Jolt: body 1 = b or the world, body 2 = a).
+- `Motor`: off, position (spring toward a target with a frequency and damping ratio, mass-independent) or velocity;
+  maximum force / torque. `set_motor`, `set_translation_motor`, `set_motor_target` (hinge angle; swing-twist /
+  six-DOF rotation), `set_motor_velocity`, `set_translation_target`, `hinge_angle`. Calls on the wrong joint kind
+  assert. Motor targets per part of an articulation go through its batched drive (§8).
+- A body held by constraints cannot be destroyed (asserted): constraints are destroyed first.
 
 ## 8. Articulations (ragdolls)
 A tree of bodies created, driven and read as one unit — what a physical character needs, mapped to the engine's

@@ -4,7 +4,9 @@ bytee_physics_fetch_jolt()
 
 add_library(bytee_physics_jolt STATIC
     bodies.cpp
+    constraints.cpp
     contact_collector.cpp
+    joints.cpp
     layer_filters.cpp
     queries.cpp
     registry.cpp

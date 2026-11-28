@@ -13,15 +13,25 @@
 #include <Jolt/Core/JobSystem.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyID.h>
+#include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 namespace bytee::physics::detail {
 
 struct JoltBody {
     JPH::BodyID id;
     std::uint64_t user_data = 0;
+    std::uint32_t constraints = 0; // constraints holding the body (it cannot be destroyed while any do)
+};
+
+struct JoltConstraint {
+    JPH::Ref<JPH::TwoBodyConstraint> constraint;
+    std::size_t kind = 0; // the joint's index in Joint
+    BodyId a;
+    std::optional<BodyId> b;
 };
 
 // A Jolt body's user data is the BodyId it belongs to, so contacts and queries map Jolt bodies back to ids.
@@ -43,7 +53,8 @@ struct WorldImpl {
     ContactCollector contacts; // before the system: it refers to the collector until it goes
     JPH::PhysicsSystem system;
     SlotMap<BodyTag, JoltBody> bodies;
-    std::uint32_t bodies_added = 0; // since the broad phase was last optimized
+    SlotMap<ConstraintTag, JoltConstraint> constraints; // after the system: released before it
+    std::uint32_t bodies_added = 0;                     // since the broad phase was last optimized
 
     // The interfaces for use outside a step (a world is used by one thread at a time: no locking needed).
     [[nodiscard]] JPH::BodyInterface& body_interface() noexcept { return system.GetBodyInterfaceNoLock(); }

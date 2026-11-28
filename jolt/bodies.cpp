@@ -79,6 +79,8 @@ Result<BodyId> World::create_body(const BodyDesc& desc) {
 
 void World::destroy_body(BodyId body) noexcept {
     detail::WorldImpl& impl = *impl_;
+    BYTEE_PHYSICS_ASSERT(impl.bodies[body].constraints == 0, "destroy_body: {} constraints still hold the body",
+                         impl.bodies[body].constraints);
     const JPH::BodyID id = impl.jolt_id(body);
     impl.body_interface().RemoveBody(id);
     impl.body_interface().DestroyBody(id);

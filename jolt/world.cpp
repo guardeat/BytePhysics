@@ -45,7 +45,8 @@ WorldImpl::WorldImpl(const WorldDesc& desc)
     , temp_allocator(temp_memory_bytes(desc.capacity))
     , job_system(make_job_system(desc.threads))
     , contacts(desc.capacity.contact_events)
-    , bodies(desc.capacity.bodies) {
+    , bodies(desc.capacity.bodies)
+    , constraints(desc.capacity.constraints) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
                 object_vs_broad_phase, object_pairs);

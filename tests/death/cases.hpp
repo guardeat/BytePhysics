@@ -15,5 +15,7 @@ void gravity_not_finite();
 void layer_not_in_matrix();
 void stale_body_id();
 void impulse_on_static_body();
+void destroy_held_body();
+void wrong_joint_kind();
 
 } // namespace bytee::tests::death

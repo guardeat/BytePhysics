@@ -33,6 +33,7 @@ bytee_physics_add_test_executable(bytee_physics_api_tests
 set(bytee_physics_contract_tests
     contract/test_world.cpp
     contract/test_bodies.cpp
+    contract/test_constraints.cpp
     contract/test_queries.cpp
 )
 
@@ -40,6 +41,7 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
     bytee_physics_add_test_executable(bytee_physics_jolt_tests
         SOURCES ${bytee_physics_contract_tests}
                 jolt/test_bodies_simulated.cpp
+                jolt/test_constraints_simulated.cpp
                 jolt/test_contacts.cpp
                 jolt/test_queries.cpp
         LIBRARIES bytee::physics_jolt
@@ -77,4 +79,7 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON" OR (BYTEE_PHYSICS_ASSERTS STREQUAL "AUTO"
     bytee_physics_add_death_case(layer_not_in_matrix "message:   layers 0 and 5: the matrix has 1 layers")
     bytee_physics_add_death_case(stale_body_id "message:   id [(]index 0, generation 1[)] is stale or not from this world")
     bytee_physics_add_death_case(impulse_on_static_body "message:   add_impulse: the body is not dynamic")
+    bytee_physics_add_death_case(destroy_held_body "message:   destroy_body: 1 constraints still hold the body")
+    bytee_physics_add_death_case(wrong_joint_kind
+        "message:   set_motor_target[(]float[)]: the constraint is not a joint of that kind")
 endif()

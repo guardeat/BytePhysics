@@ -6,11 +6,17 @@
 #include <bytee/math/transform.hpp>
 #include <bytee/physics/body.hpp>
 #include <bytee/physics/config.hpp>
+#include <bytee/physics/constraint.hpp>
 #include <bytee/physics/error.hpp>
 #include <bytee/physics/shapes.hpp>
 #include <bytee/physics/world.hpp>
 
 #include <cmath>
+#include <cstddef>
+#include <optional>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 
 namespace bytee::physics::detail {
 
@@ -20,6 +26,34 @@ namespace bytee::physics::detail {
 [[nodiscard]] Result<void> validate(const BodyDesc& desc, const CollisionMatrix& layers);
 // A valid dynamic body's mass (kg): the given one, or density × volume.
 [[nodiscard]] float body_mass(const BodyDesc& desc) noexcept;
+[[nodiscard]] Result<void> validate(const Motor& motor);
+[[nodiscard]] Result<void> validate(const Joint& joint);
+// Every rule of a constraint description, given its bodies' motion types (b: none for the world).
+[[nodiscard]] Result<void> validate(const ConstraintDesc& desc, MotionType a, std::optional<MotionType> b);
+
+// The index of `Alternative_` among a variant's types (the variant's size when it is not one of them).
+template <class Alternative_, class... Types_>
+consteval std::size_t index_of(const std::variant<Types_...>*) noexcept {
+    std::size_t index = 0;
+    const bool found = (... || (std::is_same_v<Alternative_, Types_> || (++index, false)));
+    return found ? index : sizeof...(Types_);
+}
+
+// The index of a joint type in Joint (implementations remember which kind each constraint is).
+template <class Joint_>
+inline constexpr std::size_t joint_index = index_of<Joint_>(static_cast<const Joint*>(nullptr));
+
+// Asserts that a constraint of kind `kind` is one of Joints_ (`function` names the call for the report).
+template <class... Joints_>
+    requires(... && (joint_index<Joints_> < std::variant_size_v<Joint>))
+void assert_joint([[maybe_unused]] std::size_t kind, [[maybe_unused]] std::string_view function) noexcept {
+    BYTEE_PHYSICS_ASSERT(((kind == joint_index<Joints_>) || ...), "{}: the constraint is not a joint of that kind",
+                         function);
+}
+
+inline void assert_motor([[maybe_unused]] const Motor& motor) noexcept {
+    BYTEE_PHYSICS_ASSERT(validate(motor).has_value(), "motor: {}", validate(motor).error().message);
+}
 
 [[nodiscard]] inline bool is_finite(math::Vec3 v) noexcept {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);

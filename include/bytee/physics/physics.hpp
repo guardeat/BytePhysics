@@ -4,6 +4,7 @@
 
 #include <bytee/physics/body.hpp>
 #include <bytee/physics/config.hpp>
+#include <bytee/physics/constraint.hpp>
 #include <bytee/physics/contact.hpp>
 #include <bytee/physics/error.hpp>
 #include <bytee/physics/ids.hpp>
