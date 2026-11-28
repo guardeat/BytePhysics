@@ -58,7 +58,7 @@ private:
         if (!filter.ignore_articulation) {
             return std::nullopt;
         }
-        return collision_group(impl.articulations[*filter.ignore_articulation].ragdoll->GetBodyID(0));
+        return collision_group(impl.jolt_id(impl.core.articulations[*filter.ignore_articulation].parts.front()));
     }
 };
 

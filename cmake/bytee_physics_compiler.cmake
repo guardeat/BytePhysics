@@ -74,6 +74,7 @@ function(bytee_physics_add_format_targets)
     endif()
     file(GLOB_RECURSE sources CONFIGURE_DEPENDS
         "${PROJECT_SOURCE_DIR}/include/*.hpp" "${PROJECT_SOURCE_DIR}/src/*.hpp" "${PROJECT_SOURCE_DIR}/src/*.cpp"
+        "${PROJECT_SOURCE_DIR}/front/*.hpp" "${PROJECT_SOURCE_DIR}/front/*.cpp"
         "${PROJECT_SOURCE_DIR}/jolt/*.hpp" "${PROJECT_SOURCE_DIR}/jolt/*.cpp"
         "${PROJECT_SOURCE_DIR}/fake/*.hpp" "${PROJECT_SOURCE_DIR}/fake/*.cpp"
         "${PROJECT_SOURCE_DIR}/tests/*.hpp" "${PROJECT_SOURCE_DIR}/tests/*.cpp"

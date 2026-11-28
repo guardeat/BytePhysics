@@ -1,8 +1,9 @@
-// World's definitions on Jolt: creation, stepping, world-wide settings.
+// The Jolt engine: the world itself — creation, stepping, gravity, contact events.
 
+#include "engine.hpp"
 #include "world_impl.hpp"
 
-#include <bytee/physics/detail/validation.hpp>
+#include <bytee/physics/config.hpp>
 
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/JobSystemThreadPool.h>
@@ -10,9 +11,7 @@
 #include <cmath>
 #include <utility>
 
-namespace bytee::physics {
-
-namespace detail {
+namespace bytee::physics::detail {
 
 namespace {
 
@@ -40,48 +39,33 @@ int collision_steps(float seconds) noexcept {
 } // namespace
 
 WorldImpl::WorldImpl(const WorldDesc& desc)
-    : layers(desc.layers)
-    , object_pairs(desc.layers)
+    : object_pairs(desc.layers)
     , temp_allocator(temp_memory_bytes(desc.capacity))
     , job_system(make_job_system(desc.threads))
-    , contacts(bodies, desc.capacity.contact_events) // binds to `bodies`, constructed below; read only in steps
-    , bodies(desc.capacity.bodies)
-    , constraints(desc.capacity.constraints)
-    , articulations(desc.capacity.articulations)
-    , characters(desc.capacity.characters) {
+    , contacts(core.bodies, desc.capacity.contact_events) // binds to core.bodies, constructed below; read in steps
+    , core(desc) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
                 object_vs_broad_phase, object_pairs);
     system.SetGravity(to_jolt(desc.gravity));
     system.SetContactListener(&contacts);
-    character_collision.mCharacters.reserve(desc.capacity.characters);
+    character_collision.mCharacters.reserve(capacity.characters);
 }
 
 WorldImpl::~WorldImpl() {
-    articulations.for_each([this](JoltArticulation& articulation) {
-        system.RemoveConstraint(articulation.anchor);
-        articulation.ragdoll->RemoveFromPhysicsSystem();
+    core.articulations.for_each([this](JoltCore::Articulations::Value& articulation) {
+        system.RemoveConstraint(articulation.engine.anchor);
+        articulation.engine.ragdoll->RemoveFromPhysicsSystem();
     });
 }
 
-} // namespace detail
+namespace engine {
 
-Result<World> World::create(const WorldDesc& desc) {
-    if (Result<void> valid = detail::validate(desc); !valid) {
-        return std::unexpected{std::move(valid.error())};
-    }
-    return World{std::make_unique<detail::WorldImpl>(desc)};
+std::unique_ptr<WorldImpl> create_world(const WorldDesc& desc) {
+    return std::make_unique<WorldImpl>(desc);
 }
 
-World::World(std::unique_ptr<detail::WorldImpl> impl) noexcept
-    : impl_(std::move(impl)) {}
-World::World(World&& other) noexcept = default;
-World& World::operator=(World&& other) noexcept = default;
-World::~World() = default;
-
-void World::step(float seconds) {
-    detail::assert_step(seconds);
-    detail::WorldImpl& impl = *impl_;
+void step(WorldImpl& impl, float seconds) {
     // Bodies added one at a time leave the broad phase unbalanced; rebuilding it is worth it after many additions,
     // not every step.
     constexpr std::uint32_t k_rebuild_after = 64;
@@ -90,32 +74,29 @@ void World::step(float seconds) {
         impl.bodies_added = 0;
     }
     impl.contacts.begin_step();
-    const JPH::EPhysicsUpdateError errors =
-        impl.system.Update(seconds, detail::collision_steps(seconds), &impl.temp_allocator, impl.job_system.get());
+    [[maybe_unused]] const JPH::EPhysicsUpdateError errors =
+        impl.system.Update(seconds, collision_steps(seconds), &impl.temp_allocator, impl.job_system.get());
     BYTEE_PHYSICS_ASSERT(errors == JPH::EPhysicsUpdateError::None,
                          "the step ran out of capacity (Jolt error bits {:#x}): raise WorldDesc::capacity",
                          static_cast<unsigned>(errors));
 }
 
-math::Vec3 World::gravity() const noexcept {
-    return detail::to_math(impl_->system.GetGravity());
+math::Vec3 gravity(const WorldImpl& impl) noexcept {
+    return to_math(impl.system.GetGravity());
 }
 
-void World::set_gravity(math::Vec3 gravity) noexcept {
-    detail::assert_gravity(gravity);
-    impl_->system.SetGravity(detail::to_jolt(gravity));
+void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept {
+    impl.system.SetGravity(to_jolt(gravity));
 }
 
-const CollisionMatrix& World::layers() const noexcept {
-    return impl_->layers;
+std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept {
+    return impl.contacts.events();
 }
 
-std::span<const ContactEvent> World::contacts() const noexcept {
-    return impl_->contacts.events();
+std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept {
+    return impl.contacts.dropped();
 }
 
-std::uint32_t World::dropped_contacts() const noexcept {
-    return impl_->contacts.dropped();
-}
+} // namespace engine
 
-} // namespace bytee::physics
+} // namespace bytee::physics::detail

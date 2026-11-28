@@ -1,5 +1,6 @@
-// World's body functions on Jolt: creation, destruction, transforms, velocities, impulses, sleeping, user data.
+// The Jolt engine: bodies — creation, destruction, transforms, velocities, impulses, sleeping.
 
+#include "engine.hpp"
 #include "shapes.hpp"
 #include "world_impl.hpp"
 
@@ -7,9 +8,8 @@
 
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyLock.h>
-#include <utility>
 
-namespace bytee::physics {
+namespace bytee::physics::detail {
 
 namespace {
 
@@ -22,20 +22,11 @@ JPH::EMotionType to_jolt(MotionType motion) noexcept {
     return JPH::EMotionType::Static;
 }
 
-MotionType to_api(JPH::EMotionType motion) noexcept {
-    switch (motion) {
-    case JPH::EMotionType::Static: return MotionType::Static;
-    case JPH::EMotionType::Kinematic: return MotionType::Kinematic;
-    case JPH::EMotionType::Dynamic: return MotionType::Dynamic;
-    }
-    return MotionType::Static;
-}
-
 JPH::BodyCreationSettings creation_settings(const BodyDesc& desc, BodyId id) {
     const bool moving = desc.motion != MotionType::Static;
-    JPH::BodyCreationSettings settings{detail::make_shape(desc.shape), detail::to_jolt(desc.transform.translation),
+    JPH::BodyCreationSettings settings{make_shape(desc.shape), detail::to_jolt(desc.transform.translation),
                                        detail::to_jolt(desc.transform.rotation), to_jolt(desc.motion),
-                                       detail::object_layer(desc.layer, moving)};
+                                       object_layer(desc.layer, moving)};
     settings.mFriction = desc.material.friction;
     settings.mRestitution = desc.material.restitution;
     settings.mLinearDamping = desc.linear_damping;
@@ -45,151 +36,101 @@ JPH::BodyCreationSettings creation_settings(const BodyDesc& desc, BodyId id) {
     settings.mAngularVelocity = detail::to_jolt(desc.angular_velocity);
     settings.mMotionQuality = desc.continuous ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
     settings.mAllowSleeping = desc.allow_sleeping;
-    settings.mUserData = detail::pack(id);
+    settings.mUserData = pack(id);
     if (desc.motion == MotionType::Dynamic) {
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-        settings.mMassPropertiesOverride.mMass = detail::body_mass(desc);
+        settings.mMassPropertiesOverride.mMass = body_mass(desc);
     }
     return settings;
 }
 
 } // namespace
 
-Result<BodyId> World::create_body(const BodyDesc& desc) {
-    if (Result<void> valid = detail::validate(desc, impl_->layers); !valid) {
-        return std::unexpected{std::move(valid.error())};
-    }
-    detail::WorldImpl& impl = *impl_;
-    const std::optional<BodyId> id = impl.bodies.insert({.user_data = desc.user_data});
-    if (!id) {
-        return make_error(ErrorCode::CapacityExceeded, "the world holds {} bodies already", impl.bodies.capacity());
-    }
+namespace engine {
+
+bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc) {
     JPH::BodyInterface& bodies = impl.body_interface();
-    JPH::Body* body = bodies.CreateBody(creation_settings(desc, *id));
-    if (body == nullptr) { // Jolt's own body count includes bodies other parts of the API create
-        impl.bodies.erase(*id);
-        return make_error(ErrorCode::CapacityExceeded, "the world holds {} bodies already", impl.bodies.capacity());
+    JPH::Body* created = bodies.CreateBody(creation_settings(desc, body));
+    if (created == nullptr) { // Jolt's own body count includes articulation parts
+        return false;
     }
     const bool active = desc.motion != MotionType::Static;
-    bodies.AddBody(body->GetID(), active ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
-    impl.bodies[*id].id = body->GetID();
+    bodies.AddBody(created->GetID(), active ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
+    impl.core.bodies[body].engine.id = created->GetID();
     ++impl.bodies_added;
-    return *id;
+    return true;
 }
 
-void World::destroy_body(BodyId body) noexcept {
-    detail::WorldImpl& impl = *impl_;
-    BYTEE_PHYSICS_ASSERT(impl.bodies[body].constraints == 0, "destroy_body: {} constraints still hold the body",
-                         impl.bodies[body].constraints);
-    BYTEE_PHYSICS_ASSERT(!impl.bodies[body].part, "destroy_body: the body is an articulation part");
+void destroy_body(WorldImpl& impl, BodyId body) noexcept {
     const JPH::BodyID id = impl.jolt_id(body);
     impl.body_interface().RemoveBody(id);
     impl.body_interface().DestroyBody(id);
-    impl.bodies.erase(body);
 }
 
-bool World::contains(BodyId body) const noexcept {
-    return impl_->bodies.contains(body);
-}
-
-std::uint32_t World::body_count() const noexcept {
-    return impl_->bodies.size();
-}
-
-math::Transform World::transform(BodyId body) const noexcept {
+math::Transform transform(const WorldImpl& impl, BodyId body) noexcept {
     JPH::RVec3 position;
     JPH::Quat rotation;
-    impl_->body_interface().GetPositionAndRotation(impl_->jolt_id(body), position, rotation);
-    return {.translation = detail::to_math(position), .rotation = detail::to_math(rotation)};
+    impl.body_interface().GetPositionAndRotation(impl.jolt_id(body), position, rotation);
+    return {.translation = to_math(position), .rotation = to_math(rotation)};
 }
 
-void World::set_transform(BodyId body, const math::Transform& transform) noexcept {
-    detail::assert_transform(transform);
-    const MotionType motion = motion_type(body);
-    impl_->body_interface().SetPositionAndRotation(
-        impl_->jolt_id(body), detail::to_jolt(transform.translation), detail::to_jolt(transform.rotation),
-        motion == MotionType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
+void set_transform(WorldImpl& impl, BodyId body, const math::Transform& transform) noexcept {
+    const bool moving = impl.core.bodies[body].motion != MotionType::Static;
+    impl.body_interface().SetPositionAndRotation(impl.jolt_id(body), to_jolt(transform.translation),
+                                                 to_jolt(transform.rotation),
+                                                 moving ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
 }
 
-void World::move_kinematic(BodyId body, const math::Transform& target, float seconds) noexcept {
-    detail::assert_transform(target);
-    detail::assert_step(seconds);
-    BYTEE_PHYSICS_ASSERT(motion_type(body) == MotionType::Kinematic, "move_kinematic: the body is not kinematic");
-    impl_->body_interface().MoveKinematic(impl_->jolt_id(body), detail::to_jolt(target.translation),
-                                          detail::to_jolt(target.rotation), seconds);
+void move_kinematic(WorldImpl& impl, BodyId body, const math::Transform& target, float seconds) noexcept {
+    impl.body_interface().MoveKinematic(impl.jolt_id(body), to_jolt(target.translation), to_jolt(target.rotation),
+                                        seconds);
 }
 
-math::Vec3 World::linear_velocity(BodyId body) const noexcept {
-    return detail::to_math(impl_->body_interface().GetLinearVelocity(impl_->jolt_id(body)));
+math::Vec3 linear_velocity(const WorldImpl& impl, BodyId body) noexcept {
+    return to_math(impl.body_interface().GetLinearVelocity(impl.jolt_id(body)));
 }
 
-math::Vec3 World::angular_velocity(BodyId body) const noexcept {
-    return detail::to_math(impl_->body_interface().GetAngularVelocity(impl_->jolt_id(body)));
+math::Vec3 angular_velocity(const WorldImpl& impl, BodyId body) noexcept {
+    return to_math(impl.body_interface().GetAngularVelocity(impl.jolt_id(body)));
 }
 
-void World::set_linear_velocity(BodyId body, math::Vec3 velocity) noexcept {
-    BYTEE_PHYSICS_ASSERT(motion_type(body) != MotionType::Static && detail::is_finite(velocity),
-                         "set_linear_velocity: the body is static or the velocity not finite");
-    impl_->body_interface().SetLinearVelocity(impl_->jolt_id(body), detail::to_jolt(velocity));
+void set_linear_velocity(WorldImpl& impl, BodyId body, math::Vec3 velocity) noexcept {
+    impl.body_interface().SetLinearVelocity(impl.jolt_id(body), to_jolt(velocity));
 }
 
-void World::set_angular_velocity(BodyId body, math::Vec3 velocity) noexcept {
-    BYTEE_PHYSICS_ASSERT(motion_type(body) != MotionType::Static && detail::is_finite(velocity),
-                         "set_angular_velocity: the body is static or the velocity not finite");
-    impl_->body_interface().SetAngularVelocity(impl_->jolt_id(body), detail::to_jolt(velocity));
+void set_angular_velocity(WorldImpl& impl, BodyId body, math::Vec3 velocity) noexcept {
+    impl.body_interface().SetAngularVelocity(impl.jolt_id(body), to_jolt(velocity));
 }
 
-void World::add_force(BodyId body, math::Vec3 force) noexcept {
-    BYTEE_PHYSICS_ASSERT(motion_type(body) == MotionType::Dynamic, "add_force: the body is not dynamic");
-    impl_->body_interface().AddForce(impl_->jolt_id(body), detail::to_jolt(force));
+void add_force(WorldImpl& impl, BodyId body, math::Vec3 force) noexcept {
+    impl.body_interface().AddForce(impl.jolt_id(body), to_jolt(force));
 }
 
-void World::add_impulse(BodyId body, math::Vec3 impulse) noexcept {
-    BYTEE_PHYSICS_ASSERT(motion_type(body) == MotionType::Dynamic, "add_impulse: the body is not dynamic");
-    impl_->body_interface().AddImpulse(impl_->jolt_id(body), detail::to_jolt(impulse));
+void add_impulse(WorldImpl& impl, BodyId body, math::Vec3 impulse) noexcept {
+    impl.body_interface().AddImpulse(impl.jolt_id(body), to_jolt(impulse));
 }
 
-void World::add_impulse(BodyId body, math::Vec3 impulse, math::Vec3 point) noexcept {
-    BYTEE_PHYSICS_ASSERT(motion_type(body) == MotionType::Dynamic, "add_impulse: the body is not dynamic");
-    impl_->body_interface().AddImpulse(impl_->jolt_id(body), detail::to_jolt(impulse), detail::to_jolt(point));
+void add_impulse_at(WorldImpl& impl, BodyId body, math::Vec3 impulse, math::Vec3 point) noexcept {
+    impl.body_interface().AddImpulse(impl.jolt_id(body), to_jolt(impulse), to_jolt(point));
 }
 
-void World::add_angular_impulse(BodyId body, math::Vec3 impulse) noexcept {
-    BYTEE_PHYSICS_ASSERT(motion_type(body) == MotionType::Dynamic, "add_angular_impulse: the body is not dynamic");
-    impl_->body_interface().AddAngularImpulse(impl_->jolt_id(body), detail::to_jolt(impulse));
+void add_angular_impulse(WorldImpl& impl, BodyId body, math::Vec3 impulse) noexcept {
+    impl.body_interface().AddAngularImpulse(impl.jolt_id(body), to_jolt(impulse));
 }
 
-MotionType World::motion_type(BodyId body) const noexcept {
-    return to_api(impl_->body_interface().GetMotionType(impl_->jolt_id(body)));
+float mass(const WorldImpl& impl, BodyId body) noexcept {
+    const JPH::BodyLockRead lock{impl.body_locks(), impl.jolt_id(body)};
+    return 1.0f / lock.GetBody().GetMotionProperties()->GetInverseMass();
 }
 
-Layer World::layer(BodyId body) const noexcept {
-    return detail::api_layer(impl_->body_interface().GetObjectLayer(impl_->jolt_id(body)));
+bool is_active(const WorldImpl& impl, BodyId body) noexcept {
+    return impl.body_interface().IsActive(impl.jolt_id(body));
 }
 
-float World::mass(BodyId body) const noexcept {
-    const JPH::BodyLockRead lock{impl_->body_locks(), impl_->jolt_id(body)};
-    const JPH::Body& jolt_body = lock.GetBody();
-    BYTEE_PHYSICS_ASSERT(jolt_body.IsDynamic(), "mass: the body is not dynamic");
-    return 1.0f / jolt_body.GetMotionProperties()->GetInverseMass();
+void wake(WorldImpl& impl, BodyId body) noexcept {
+    impl.body_interface().ActivateBody(impl.jolt_id(body));
 }
 
-bool World::is_asleep(BodyId body) const noexcept {
-    return motion_type(body) != MotionType::Static && !impl_->body_interface().IsActive(impl_->jolt_id(body));
-}
+} // namespace engine
 
-void World::wake(BodyId body) noexcept {
-    if (motion_type(body) != MotionType::Static) {
-        impl_->body_interface().ActivateBody(impl_->jolt_id(body));
-    }
-}
-
-std::uint64_t World::user_data(BodyId body) const noexcept {
-    return impl_->bodies[body].user_data;
-}
-
-void World::set_user_data(BodyId body, std::uint64_t user_data) noexcept {
-    impl_->bodies[body].user_data = user_data;
-}
-
-} // namespace bytee::physics
+} // namespace bytee::physics::detail

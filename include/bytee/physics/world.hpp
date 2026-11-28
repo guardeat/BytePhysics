@@ -50,7 +50,8 @@ struct WorldDesc {
 };
 
 namespace detail {
-struct WorldImpl; // defined by the implementation library
+struct WorldImpl;   // defined by the implementation library
+struct WorldAccess; // how implementations reach a world's WorldImpl (detail/world_core.hpp)
 } // namespace detail
 
 class World {
@@ -210,12 +211,9 @@ public:
     std::size_t overlap(const Shape& shape, const math::Transform& where, std::span<BodyId> bodies,
                         const QueryFilter& filter = {}) const noexcept;
 
-    // For implementations (WorldImpl is incomplete everywhere else).
-    [[nodiscard]] detail::WorldImpl& impl() noexcept { return *impl_; }
-    [[nodiscard]] const detail::WorldImpl& impl() const noexcept { return *impl_; }
-
 private:
     explicit World(std::unique_ptr<detail::WorldImpl> impl) noexcept;
+    friend struct detail::WorldAccess;
 };
 
 } // namespace bytee::physics

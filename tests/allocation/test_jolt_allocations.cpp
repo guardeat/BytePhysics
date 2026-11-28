@@ -7,6 +7,7 @@
 #include "allocation/allocation_counter.hpp"
 #include "allocation/jolt_hooks.hpp"
 #include "support/ragdoll.hpp"
+#include "support/scene.hpp"
 
 #include <bytee/physics/world.hpp>
 
@@ -20,9 +21,9 @@ namespace math = bytee::math;
 using bytee::tests::allocations_of;
 using bytee::tests::jolt_allocations_of;
 
-namespace {
+using bytee::tests::k_step;
 
-constexpr float k_step = 1.0f / 60.0f;
+namespace {
 
 // Falling and resting boxes on a floor, a humanoid and a character: contacts, sleeping and waking every frame.
 struct Scene {

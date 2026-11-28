@@ -43,7 +43,8 @@ optional.**
 
 ## Code organization (enforced in review)
 1. **Public headers carry only the public API.** Internals live in `include/bytee/physics/detail/` (needed by inline
-   code) or in private headers under `src/` and the implementation directories.
+   code or implementations) or in private headers under `src/`, `front/` and the implementation directories.
+   `World`'s functions live in `front/` only; an implementation adds engine functions, never `World` members.
 2. **No parallel arrays where a struct fits**; descriptions are structs, collections hold structs.
 3. **No sentinel values.** "None" is `std::optional`, an empty span, or an id's explicit invalid state.
 4. **Strong ids** (`Id<Tag_>`, one tag per kind): distinct types, not interchangeable integers.
@@ -71,7 +72,7 @@ optional.**
 
 ## Performance rules
 - No heap allocation, exceptions, RTTI or locks in per-frame calls (driving, reading, stepping, queries, contacts);
-  capacities are set when the world is created. Known exception, open for decision (architecture §10): Jolt's broad
+  capacities are set when the world is created. One accepted exception (2026-11-28, architecture §10): Jolt's broad
   phase allocates its tree-update node list through Jolt's allocator during steps that moved bodies (≤ 2 blocks per
   step); the zero-allocation tests bound it.
 - One call per articulation per frame to drive it and one to read it (spans of parts), never one per part.

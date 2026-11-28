@@ -1,10 +1,12 @@
 #pragma once
 
-// Private to bytee::physics_jolt: what a world keeps per body, constraint and articulation (in its SlotMaps).
+// Private to bytee::physics_jolt: what a Jolt world keeps per body, constraint, articulation and character, in the
+// `engine` field of its WorldCore records.
 
 #include "jolt.hpp"
 
 #include <bytee/physics/articulation.hpp>
+#include <bytee/physics/detail/world_core.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
 
@@ -23,16 +25,10 @@ namespace bytee::physics::detail {
 
 struct JoltBody {
     JPH::BodyID id;
-    std::uint64_t user_data = 0;
-    std::uint32_t constraints = 0; // constraints holding the body (it cannot be destroyed while any do)
-    std::optional<PartRef> part;   // the articulation part the body is, if any
 };
 
 struct JoltConstraint {
     JPH::Ref<JPH::TwoBodyConstraint> constraint;
-    std::size_t kind = 0; // the joint's index in Joint
-    BodyId a;
-    std::optional<BodyId> b;
 };
 
 // A Jolt body's user data is the BodyId it belongs to, so contacts and queries map Jolt bodies back to ids.
@@ -57,15 +53,23 @@ struct JoltArticulation {
     // creation, so targets are offsets from it.
     JPH::Ref<JPH::SixDOFConstraint> anchor;
     math::Transform anchor_frame;
-    std::vector<BodyId> parts;                   // the parts' bodies, by part index
     std::vector<JPH::TwoBodyConstraint*> joints; // part i's joint to its parent at i - 1 (owned by the ragdoll)
     PartSprings springs;
 };
 
 struct JoltCharacter {
     JPH::Ref<JPH::CharacterVirtual> character;
-    Layer layer;
     float step_height = 0.0f;
 };
+
+// What a Jolt world keeps per body, constraint, articulation and character (WorldCore's records carry it).
+struct JoltData {
+    using Body = JoltBody;
+    using Constraint = JoltConstraint;
+    using Articulation = JoltArticulation;
+    using Character = JoltCharacter;
+};
+
+using JoltCore = WorldCore<JoltData>;
 
 } // namespace bytee::physics::detail

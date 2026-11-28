@@ -18,4 +18,5 @@ add_library(bytee_physics_jolt STATIC
 )
 add_library(bytee::physics_jolt ALIAS bytee_physics_jolt)
 target_link_libraries(bytee_physics_jolt PUBLIC bytee::physics PRIVATE Jolt)
+bytee_physics_add_front(bytee_physics_jolt)
 bytee_physics_configure_target(bytee_physics_jolt)

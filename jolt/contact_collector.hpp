@@ -9,7 +9,6 @@
 #include "records.hpp"
 
 #include <bytee/physics/contact.hpp>
-#include <bytee/physics/detail/slot_map.hpp>
 
 #include <Jolt/Physics/Collision/ContactListener.h>
 #include <atomic>
@@ -21,12 +20,12 @@ namespace bytee::physics::detail {
 
 class ContactCollector final : public JPH::ContactListener {
 private:
-    const SlotMap<BodyTag, JoltBody>& bodies_;
+    const JoltCore::Bodies& bodies_;
     std::vector<ContactEvent> events_;
     std::atomic<std::uint32_t> claimed_{0}; // slots claimed during the current step (may exceed the capacity)
 
 public:
-    ContactCollector(const SlotMap<BodyTag, JoltBody>& bodies, std::uint32_t capacity);
+    ContactCollector(const JoltCore::Bodies& bodies, std::uint32_t capacity);
 
     // Forgets the previous step's events.
     void begin_step() noexcept { claimed_.store(0, std::memory_order_relaxed); }

@@ -1,5 +1,7 @@
 // Jolt: the character controller — standing, falling, walking, walls, stairs, slopes, platforms, pushing, jumping.
 
+#include "support/scene.hpp"
+
 #include <bytee/math/scalar.hpp>
 #include <bytee/physics/world.hpp>
 
@@ -8,9 +10,9 @@
 namespace physics = bytee::physics;
 namespace math = bytee::math;
 
-namespace {
+using bytee::tests::k_step;
 
-constexpr float k_step = 1.0f / 60.0f;
+namespace {
 
 struct Scene {
     physics::World world = *physics::World::create();

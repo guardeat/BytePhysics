@@ -1,11 +1,10 @@
-// World's queries on Jolt: raycasts, shape casts, overlaps. Nothing allocates: query shapes live on the stack and
+// The Jolt engine: queries — raycasts, shape casts, overlaps. Nothing allocates: query shapes live on the stack and
 // collectors write straight into the caller's spans.
 
+#include "engine.hpp"
 #include "query_filters.hpp"
 #include "shapes.hpp"
 #include "world_impl.hpp"
-
-#include <bytee/physics/detail/validation.hpp>
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -16,33 +15,32 @@
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <algorithm>
 
-namespace bytee::physics {
+namespace bytee::physics::detail {
 
 namespace {
 
 // A ray hit as the API reports it: the body's id and its surface normal at the hit point.
-Hit ray_hit(const detail::WorldImpl& impl, const JPH::RRayCast& ray, const JPH::RayCastResult& result,
-            float max_distance) {
+Hit ray_hit(const WorldImpl& impl, const JPH::RRayCast& ray, const JPH::RayCastResult& result, float max_distance) {
     const JPH::BodyLockRead lock{impl.body_locks(), result.mBodyID};
     const JPH::Body& body = lock.GetBody();
     const JPH::RVec3 point = ray.GetPointOnRay(result.mFraction);
-    return {.body = detail::unpack_body(body.GetUserData()),
-            .point = detail::to_math(point),
-            .normal = detail::to_math(body.GetWorldSpaceSurfaceNormal(result.mSubShapeID2, point)),
+    return {.body = unpack_body(body.GetUserData()),
+            .point = to_math(point),
+            .normal = to_math(body.GetWorldSpaceSurfaceNormal(result.mSubShapeID2, point)),
             .distance = result.mFraction * max_distance};
 }
 
 // Keeps the nearest hits.size() hits, sorted nearest first; once full, farther hits are not even looked for.
 class NearestRayHits final : public JPH::CastRayCollector {
 private:
-    const detail::WorldImpl& impl_;
+    const WorldImpl& impl_;
     const JPH::RRayCast& ray_;
     float max_distance_;
     std::span<Hit> hits_;
     std::size_t count_ = 0;
 
 public:
-    NearestRayHits(const detail::WorldImpl& impl, const JPH::RRayCast& ray, float max_distance, std::span<Hit> hits)
+    NearestRayHits(const WorldImpl& impl, const JPH::RRayCast& ray, float max_distance, std::span<Hit> hits)
         : impl_(impl)
         , ray_(ray)
         , max_distance_(max_distance)
@@ -70,19 +68,19 @@ public:
 // Writes each touched body once, until the span is full.
 class OverlappingBodies final : public JPH::CollideShapeCollector {
 private:
-    const detail::WorldImpl& impl_;
+    const WorldImpl& impl_;
     std::span<BodyId> bodies_;
     std::size_t count_ = 0;
 
 public:
-    OverlappingBodies(const detail::WorldImpl& impl, std::span<BodyId> bodies)
+    OverlappingBodies(const WorldImpl& impl, std::span<BodyId> bodies)
         : impl_(impl)
         , bodies_(bodies) {}
 
     [[nodiscard]] std::size_t count() const noexcept { return count_; }
 
     void AddHit(const JPH::CollideShapeResult& result) override {
-        const BodyId body = detail::unpack_body(impl_.body_interface().GetUserData(result.mBodyID2));
+        const BodyId body = unpack_body(impl_.body_interface().GetUserData(result.mBodyID2));
         const auto found = bodies_.first(count_);
         if (std::ranges::find(found, body) != found.end()) {
             return;
@@ -95,81 +93,73 @@ public:
 };
 
 JPH::RRayCast make_ray(math::Vec3 origin, math::Vec3 direction, float max_distance) noexcept {
-    detail::assert_query(origin, direction, max_distance);
-    return {detail::to_jolt(origin), detail::to_jolt(direction * max_distance)};
+    return {to_jolt(origin), to_jolt(direction * max_distance)};
 }
 
-JPH::RMat44 to_jolt(const math::Transform& transform) noexcept {
-    return JPH::RMat44::sRotationTranslation(detail::to_jolt(transform.rotation),
-                                             detail::to_jolt(transform.translation));
+JPH::RMat44 to_jolt_matrix(const math::Transform& transform) noexcept {
+    return JPH::RMat44::sRotationTranslation(to_jolt(transform.rotation), to_jolt(transform.translation));
 }
 
 } // namespace
 
-std::optional<Hit> World::raycast(math::Vec3 origin, math::Vec3 direction, float max_distance,
-                                  const QueryFilter& filter) const noexcept {
+namespace engine {
+
+std::optional<Hit> raycast(const WorldImpl& impl, math::Vec3 origin, math::Vec3 direction, float max_distance,
+                           const QueryFilter& filter) noexcept {
     const JPH::RRayCast ray = make_ray(origin, direction, max_distance);
-    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
+    const JoltQueryFilter jolt_filter{impl, filter};
     JPH::RayCastResult result;
-    if (!impl_->system.GetNarrowPhaseQueryNoLock().CastRay(ray, result, jolt_filter.broad_phase, jolt_filter.layers,
-                                                           jolt_filter.bodies)) {
+    if (!impl.system.GetNarrowPhaseQueryNoLock().CastRay(ray, result, jolt_filter.broad_phase, jolt_filter.layers,
+                                                         jolt_filter.bodies)) {
         return std::nullopt;
     }
-    return ray_hit(*impl_, ray, result, max_distance);
+    return ray_hit(impl, ray, result, max_distance);
 }
 
-std::size_t World::raycast_all(math::Vec3 origin, math::Vec3 direction, float max_distance, std::span<Hit> hits,
-                               const QueryFilter& filter) const noexcept {
+std::size_t raycast_all(const WorldImpl& impl, math::Vec3 origin, math::Vec3 direction, float max_distance,
+                        std::span<Hit> hits, const QueryFilter& filter) noexcept {
     const JPH::RRayCast ray = make_ray(origin, direction, max_distance);
-    if (hits.empty()) {
-        return 0;
-    }
-    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
-    NearestRayHits collector{*impl_, ray, max_distance, hits};
-    impl_->system.GetNarrowPhaseQueryNoLock().CastRay(ray, JPH::RayCastSettings{}, collector, jolt_filter.broad_phase,
-                                                      jolt_filter.layers, jolt_filter.bodies);
+    const JoltQueryFilter jolt_filter{impl, filter};
+    NearestRayHits collector{impl, ray, max_distance, hits};
+    impl.system.GetNarrowPhaseQueryNoLock().CastRay(ray, JPH::RayCastSettings{}, collector, jolt_filter.broad_phase,
+                                                    jolt_filter.layers, jolt_filter.bodies);
     return collector.count();
 }
 
-std::optional<Hit> World::shape_cast(const Shape& shape, const math::Transform& start, math::Vec3 direction,
-                                     float max_distance, const QueryFilter& filter) const noexcept {
-    detail::assert_query(start.translation, direction, max_distance);
-    detail::assert_transform(start);
-    const detail::StackShape cast_shape{shape};
+std::optional<Hit> shape_cast(const WorldImpl& impl, const Shape& shape, const math::Transform& start,
+                              math::Vec3 direction, float max_distance, const QueryFilter& filter) noexcept {
+    const StackShape cast_shape{shape};
     const JPH::RShapeCast cast = JPH::RShapeCast::sFromWorldTransform(
-        &cast_shape.get(), JPH::Vec3::sOne(), to_jolt(start), detail::to_jolt(direction * max_distance));
+        &cast_shape.get(), JPH::Vec3::sOne(), to_jolt_matrix(start), to_jolt(direction * max_distance));
     JPH::ShapeCastSettings settings;
     settings.mReturnDeepestPoint = true; // a cast that starts touching reports where it touches most
-    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
+    const JoltQueryFilter jolt_filter{impl, filter};
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
-    impl_->system.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, JPH::RVec3::sZero(), collector,
-                                                        jolt_filter.broad_phase, jolt_filter.layers,
-                                                        jolt_filter.bodies);
+    impl.system.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, JPH::RVec3::sZero(), collector,
+                                                      jolt_filter.broad_phase, jolt_filter.layers, jolt_filter.bodies);
     if (!collector.HadHit()) {
         return std::nullopt;
     }
     const JPH::ShapeCastResult& result = collector.mHit;
-    return Hit{.body = detail::unpack_body(impl_->body_interface().GetUserData(result.mBodyID2)),
-               .point = detail::to_math(result.mContactPointOn2),
-               .normal = detail::to_math(-result.mPenetrationAxis.NormalizedOr(JPH::Vec3::sAxisY())),
+    return Hit{.body = unpack_body(impl.body_interface().GetUserData(result.mBodyID2)),
+               .point = to_math(result.mContactPointOn2),
+               .normal = to_math(-result.mPenetrationAxis.NormalizedOr(JPH::Vec3::sAxisY())),
                .distance = result.mFraction * max_distance};
 }
 
-std::size_t World::overlap(const Shape& shape, const math::Transform& where, std::span<BodyId> bodies,
-                           const QueryFilter& filter) const noexcept {
-    detail::assert_transform(where);
-    if (bodies.empty()) {
-        return 0;
-    }
-    const detail::StackShape query_shape{shape};
+std::size_t overlap(const WorldImpl& impl, const Shape& shape, const math::Transform& where, std::span<BodyId> bodies,
+                    const QueryFilter& filter) noexcept {
+    const StackShape query_shape{shape};
     const JPH::Shape& jolt_shape = query_shape.get();
-    const JPH::RMat44 center_of_mass = to_jolt(where).PreTranslated(jolt_shape.GetCenterOfMass());
-    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
-    OverlappingBodies collector{*impl_, bodies};
-    impl_->system.GetNarrowPhaseQueryNoLock().CollideShape(
+    const JPH::RMat44 center_of_mass = to_jolt_matrix(where).PreTranslated(jolt_shape.GetCenterOfMass());
+    const JoltQueryFilter jolt_filter{impl, filter};
+    OverlappingBodies collector{impl, bodies};
+    impl.system.GetNarrowPhaseQueryNoLock().CollideShape(
         &jolt_shape, JPH::Vec3::sOne(), center_of_mass, JPH::CollideShapeSettings{}, JPH::RVec3::sZero(), collector,
         jolt_filter.broad_phase, jolt_filter.layers, jolt_filter.bodies);
     return collector.count();
 }
 
-} // namespace bytee::physics
+} // namespace engine
+
+} // namespace bytee::physics::detail

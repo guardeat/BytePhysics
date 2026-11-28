@@ -1,5 +1,7 @@
 // Jolt: bodies simulated — falling, resting, bouncing, layers that do not collide, sleeping, forces.
 
+#include "support/scene.hpp"
+
 #include <bytee/physics/world.hpp>
 
 #include <doctest/doctest.h>
@@ -7,25 +9,9 @@
 namespace physics = bytee::physics;
 namespace math = bytee::math;
 
-namespace {
-
-constexpr float k_step = 1.0f / 60.0f;
-
-void run(physics::World& world, float seconds) {
-    for (float t = 0.0f; t < seconds - 1e-4f; t += k_step) {
-        world.step(k_step);
-    }
-}
-
-// A static floor whose top is at y = 0.
-physics::BodyId add_floor(physics::World& world, physics::Layer layer = {}) {
-    return *world.create_body({.shape = physics::Box{.half_extents = {50.0f, 0.5f, 50.0f}},
-                               .transform = {.translation = {0.0f, -0.5f, 0.0f}},
-                               .motion = physics::MotionType::Static,
-                               .layer = layer});
-}
-
-} // namespace
+using bytee::tests::add_floor;
+using bytee::tests::k_step;
+using bytee::tests::run;
 
 TEST_CASE("A body falls freely under gravity") {
     physics::World world = *physics::World::create();

@@ -36,6 +36,8 @@ add_library(bytee_physics STATIC
     src/layers.cpp
     src/shapes.cpp
     src/validation.cpp
+    src/validation_articulations.cpp
+    src/validation_characters.cpp
     src/validation_joints.cpp
 )
 add_library(bytee::physics ALIAS bytee_physics)
@@ -48,6 +50,20 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON")
 elseif(BYTEE_PHYSICS_ASSERTS STREQUAL "OFF")
     target_compile_definitions(bytee_physics PUBLIC BYTEE_PHYSICS_DISABLE_ASSERTS)
 endif()
+
+# The front-end: every World function, written once and compiled into each implementation, which supplies the engine
+# functions (front/engine.hpp) and a "world_impl.hpp" on its include path (docs/architecture.md §4).
+function(bytee_physics_add_front target)
+    target_sources(${target} PRIVATE
+        "${PROJECT_SOURCE_DIR}/front/articulations.cpp"
+        "${PROJECT_SOURCE_DIR}/front/bodies.cpp"
+        "${PROJECT_SOURCE_DIR}/front/characters.cpp"
+        "${PROJECT_SOURCE_DIR}/front/constraints.cpp"
+        "${PROJECT_SOURCE_DIR}/front/queries.cpp"
+        "${PROJECT_SOURCE_DIR}/front/world.cpp"
+    )
+    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/front")
+endfunction()
 
 # The implementations: a program links exactly one (docs/architecture.md §4).
 if(BYTEE_PHYSICS_BUILD_JOLT)

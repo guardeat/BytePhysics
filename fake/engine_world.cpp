@@ -1,0 +1,152 @@
+// The fake engine: the world itself, bodies and constraints — state kept exactly as told; nothing is simulated.
+
+#include "engine.hpp"
+#include "world_impl.hpp"
+
+#include <bytee/physics/detail/validation.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <utility>
+
+namespace bytee::physics::detail::engine {
+
+std::unique_ptr<WorldImpl> create_world(const WorldDesc& desc) {
+    return std::make_unique<WorldImpl>(desc);
+}
+
+void step(WorldImpl& impl, float seconds) {
+    // Kinematic bodies arrive where they were sent; everything else stays as it was told.
+    impl.core.bodies.for_each([](auto& record) {
+        if (record.engine.kinematic_target) {
+            record.engine.transform = *std::exchange(record.engine.kinematic_target, std::nullopt);
+        }
+    });
+    // The scripted contacts are this step's (`contacts` is reserved to the capacity: no allocation).
+    const std::size_t kept = std::min<std::size_t>(impl.pending_contacts.size(), impl.core.capacity.contact_events);
+    impl.contacts.assign(impl.pending_contacts.begin(),
+                         impl.pending_contacts.begin() + static_cast<std::ptrdiff_t>(kept));
+    impl.dropped_contacts = static_cast<std::uint32_t>(impl.pending_contacts.size() - kept);
+    impl.pending_contacts.clear();
+    ++impl.steps;
+    impl.seconds += static_cast<double>(seconds);
+}
+
+math::Vec3 gravity(const WorldImpl& impl) noexcept {
+    return impl.gravity;
+}
+
+void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept {
+    impl.gravity = gravity;
+}
+
+std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept {
+    return impl.contacts;
+}
+
+std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept {
+    return impl.dropped_contacts;
+}
+
+bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc) {
+    impl.body(body) = {.transform = desc.transform,
+                       .mass = desc.motion == MotionType::Dynamic ? body_mass(desc) : 0.0f,
+                       .linear_velocity = desc.linear_velocity,
+                       .angular_velocity = desc.angular_velocity};
+    return true;
+}
+
+void destroy_body(WorldImpl&, BodyId) noexcept {}
+
+math::Transform transform(const WorldImpl& impl, BodyId body) noexcept {
+    return impl.body(body).transform;
+}
+
+void set_transform(WorldImpl& impl, BodyId body, const math::Transform& transform) noexcept {
+    impl.body(body).transform = transform;
+}
+
+void move_kinematic(WorldImpl& impl, BodyId body, const math::Transform& target, float) noexcept {
+    impl.body(body).kinematic_target = target;
+}
+
+math::Vec3 linear_velocity(const WorldImpl& impl, BodyId body) noexcept {
+    return impl.body(body).linear_velocity;
+}
+
+math::Vec3 angular_velocity(const WorldImpl& impl, BodyId body) noexcept {
+    return impl.body(body).angular_velocity;
+}
+
+void set_linear_velocity(WorldImpl& impl, BodyId body, math::Vec3 velocity) noexcept {
+    impl.body(body).linear_velocity = velocity;
+}
+
+void set_angular_velocity(WorldImpl& impl, BodyId body, math::Vec3 velocity) noexcept {
+    impl.body(body).angular_velocity = velocity;
+}
+
+void add_force(WorldImpl&, BodyId, math::Vec3) noexcept {} // forces act during steps, which simulate nothing
+
+// The linear part of an impulse is exact (Δv = J / m); spin needs inertia, which the fake does not model.
+void add_impulse(WorldImpl& impl, BodyId body, math::Vec3 impulse) noexcept {
+    FakeBody& fake = impl.body(body);
+    fake.linear_velocity += impulse / fake.mass;
+}
+
+void add_impulse_at(WorldImpl& impl, BodyId body, math::Vec3 impulse, math::Vec3) noexcept {
+    add_impulse(impl, body, impulse);
+}
+
+void add_angular_impulse(WorldImpl&, BodyId, math::Vec3) noexcept {}
+
+float mass(const WorldImpl& impl, BodyId body) noexcept {
+    return impl.body(body).mass;
+}
+
+bool is_active(const WorldImpl& impl, BodyId body) noexcept {
+    return !impl.body(body).asleep;
+}
+
+void wake(WorldImpl& impl, BodyId body) noexcept {
+    impl.body(body).asleep = false;
+}
+
+void create_constraint(WorldImpl& impl, ConstraintId constraint, const ConstraintDesc& desc) {
+    impl.core.constraints[constraint].engine.joint = desc.joint;
+}
+
+void destroy_constraint(WorldImpl&, ConstraintId) noexcept {}
+
+namespace {
+
+struct SetAngularMotor {
+    const Motor& motor;
+
+    void operator()(FixedJoint&) const noexcept {}
+    void operator()(HingeJoint& hinge) const noexcept { hinge.motor = motor; }
+    void operator()(SwingTwistJoint& joint) const noexcept { joint.motor = motor; }
+    void operator()(SixDofJoint& joint) const noexcept { joint.rotation_motor = motor; }
+};
+
+} // namespace
+
+void set_angular_motor(WorldImpl& impl, ConstraintId constraint, const Motor& motor) noexcept {
+    std::visit(SetAngularMotor{motor}, impl.core.constraints[constraint].engine.joint);
+}
+
+void set_linear_motor(WorldImpl& impl, ConstraintId constraint, const Motor& motor) noexcept {
+    std::get<SixDofJoint>(impl.core.constraints[constraint].engine.joint).translation_motor = motor;
+}
+
+// Targets move nothing in the fake.
+void set_hinge_target(WorldImpl&, ConstraintId, float) noexcept {}
+void set_rotation_target(WorldImpl&, ConstraintId, math::Quat) noexcept {}
+void set_angular_velocity_target(WorldImpl&, ConstraintId, math::Vec3) noexcept {}
+void set_translation_target(WorldImpl&, ConstraintId, math::Vec3) noexcept {}
+
+float hinge_angle(const WorldImpl&, ConstraintId) noexcept {
+    return 0.0f;
+}
+
+} // namespace bytee::physics::detail::engine

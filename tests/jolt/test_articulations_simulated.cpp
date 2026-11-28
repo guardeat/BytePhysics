@@ -2,6 +2,7 @@
 // parts, queries ignore a character's own parts.
 
 #include "support/ragdoll.hpp"
+#include "support/scene.hpp"
 
 #include <bytee/physics/world.hpp>
 
@@ -15,17 +16,13 @@ namespace ragdoll = bytee::tests::ragdoll;
 using bytee::tests::hold;
 using bytee::tests::humanoid_parts;
 
+using bytee::tests::add_floor;
+using bytee::tests::k_step;
+using bytee::tests::run;
+
 namespace {
 
-constexpr float k_step = 1.0f / 60.0f;
-
 using Transforms = std::array<math::Transform, ragdoll::k_parts>;
-
-physics::BodyId add_floor(physics::World& world) {
-    return *world.create_body({.shape = physics::Box{.half_extents = {50.0f, 0.5f, 50.0f}},
-                               .transform = {.translation = {0.0f, -0.5f, 0.0f}},
-                               .motion = physics::MotionType::Static});
-}
 
 // A humanoid 0.6 m above a floor (feet at y = 0.6), or in the air with no floor; its motors stiff enough (20 Hz) that
 // its weight sags it by millimeters when held.

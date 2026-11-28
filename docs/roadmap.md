@@ -26,6 +26,20 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 - [x] **Step 9 — Fake implementation, benchmarks, docs.** The scripted `bytee::physics_fake` complete, benchmarks
   (step, articulation drive + read, queries, contacts), zero-allocation tests, README.
 
+## Hardening and additions (approved 2026-11-28)
+- [x] **Step 10 — One front-end.** Every `World` function written once in `front/` (validation, asserts, ids, records,
+  errors) and compiled into each implementation, which supplies only engine functions (`front/engine.hpp`);
+  validation split by area; implementations reach a world through `detail::WorldAccess`; shared test fixtures.
+  Jolt's bounded broad-phase allocation accepted as the one documented exception.
+- [ ] **Step 11 — Fixed-timestep stepper.** `FixedStepper`: an accumulator stepping in fixed steps with a cap on catch-up
+  steps per frame and the leftover fraction for interpolation (what ByteAnimation's `JoltWorld::step` did).
+- [ ] **Step 12 — Introspection and runtime changes.** `shape(id)`, iterating bodies; changing a body's motion type
+  (animated ↔ simulated), layer and material; characters given an inner body so queries and contacts see them.
+- [ ] **Step 13 — Meshes and convex hulls.** Static triangle meshes and convex hulls, cooked once into world-owned
+  shape resources shared by many bodies.
+- [ ] **Step 14 — Sensors and contact ends.** Trigger volumes (overlap events, no response) and "stopped touching"
+  contact events.
+
 ## ByteAnimation migration (in ByteAnimation, after Step 7)
 - **M1** — `anim_physics` on `bytee::physics`: `PhysicalCharacter` over an articulation; `PhysicsBackend`,
   `JoltWorld`, `JoltBackend` and `anim_physics_jolt` removed.
@@ -34,7 +48,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 - **M4** — Docs: CLAUDE.md layering, architecture §10, glossary.
 
 ## Later
-- Convex hulls, static triangle meshes, compound shapes, heightfields
-- "Stopped touching" contact events, per-pair contact filters, sensors (trigger volumes)
+- Compound shapes, heightfields
+- Per-pair contact filters
 - A second implementation (to prove engine independence beyond the fake)
 - Packaging: `install()` + `find_package(BytePhysics)`

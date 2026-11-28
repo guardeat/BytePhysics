@@ -19,6 +19,7 @@ template <class Tag_, class Value_>
 class SlotMap {
 public:
     using Key = Id<Tag_>;
+    using Value = Value_;
 
 private:
     struct Slot {
@@ -89,11 +90,13 @@ public:
     [[nodiscard]] std::uint32_t size() const noexcept { return size_; }
     [[nodiscard]] std::uint32_t capacity() const noexcept { return static_cast<std::uint32_t>(slots_.size()); }
 
-private:
-    void assert_contains(Key key) const noexcept {
+    // Asserts that `key` names a living value (a stale or foreign id is a programmer error).
+    void assert_contains([[maybe_unused]] Key key) const noexcept {
         BYTEE_PHYSICS_ASSERT(contains(key), "id (index {}, generation {}) is stale or not from this world", key.index(),
                              key.generation());
     }
+
+private:
     Slot& checked_slot(Key key) noexcept {
         assert_contains(key);
         return slots_[key.index()];

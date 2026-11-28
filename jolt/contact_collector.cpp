@@ -23,7 +23,7 @@ JPH::RVec3 manifold_center(const JPH::ContactManifold& manifold) noexcept {
 
 } // namespace
 
-ContactCollector::ContactCollector(const SlotMap<BodyTag, JoltBody>& bodies, std::uint32_t capacity)
+ContactCollector::ContactCollector(const JoltCore::Bodies& bodies, std::uint32_t capacity)
     : bodies_(bodies)
     , events_(capacity) {}
 

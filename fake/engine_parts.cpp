@@ -1,0 +1,119 @@
+// The fake engine: articulations, characters and queries — drives kept, characters moved exactly, queries answered
+// from the script (fake.hpp).
+
+#include "engine.hpp"
+#include "world_impl.hpp"
+
+#include <algorithm>
+
+namespace bytee::physics::detail {
+
+bool passes(const WorldImpl& impl, BodyId body, const QueryFilter& filter) noexcept {
+    if (!impl.core.bodies.contains(body)) {
+        return false;
+    }
+    const auto& record = impl.core.bodies[body];
+    if (!filter.layers.contains(record.layer) || std::ranges::find(filter.ignore, body) != filter.ignore.end()) {
+        return false;
+    }
+    return !(filter.ignore_articulation && record.part && record.part->articulation == *filter.ignore_articulation);
+}
+
+namespace engine {
+
+namespace {
+
+// The first scripted hit (nearest first) within `max_distance` that passes `filter`.
+std::optional<Hit> nearest(const WorldImpl& impl, std::span<const Hit> hits, float max_distance,
+                           const QueryFilter& filter) noexcept {
+    for (const Hit& hit : hits) {
+        if (hit.distance <= max_distance && passes(impl, hit.body, filter)) {
+            return hit;
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+bool create_articulation(WorldImpl& impl, ArticulationId articulation, const ArticulationDesc& desc) {
+    auto& record = impl.core.articulations[articulation];
+    record.engine.drives.assign(desc.parts.size(), PartDrive{});
+    for (std::size_t i = 0; i < desc.parts.size(); ++i) {
+        impl.body(record.parts[i]) = {.transform = desc.parts[i].transform, .mass = desc.parts[i].mass};
+    }
+    return true;
+}
+
+void destroy_articulation(WorldImpl&, ArticulationId) noexcept {}
+
+void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDrive> parts) noexcept {
+    std::ranges::copy(parts, impl.core.articulations[articulation].engine.drives.begin());
+}
+
+void create_character(WorldImpl& impl, CharacterId character, const CharacterDesc& desc) {
+    impl.core.characters[character].engine = {.position = desc.position, .rotation = desc.rotation};
+}
+
+void destroy_character(WorldImpl&, CharacterId) noexcept {}
+
+void move_character(WorldImpl& impl, CharacterId character, math::Vec3 desired_velocity, float seconds) noexcept {
+    FakeCharacter& fake = impl.core.characters[character].engine;
+    fake.velocity = desired_velocity;
+    fake.position += desired_velocity * seconds;
+}
+
+CharacterState character(const WorldImpl& impl, CharacterId character) noexcept {
+    const FakeCharacter& fake = impl.core.characters[character].engine;
+    return {.position = fake.position, .rotation = fake.rotation, .velocity = fake.velocity, .ground = fake.ground};
+}
+
+void set_character_transform(WorldImpl& impl, CharacterId character, math::Vec3 position,
+                             math::Quat rotation) noexcept {
+    FakeCharacter& fake = impl.core.characters[character].engine;
+    fake.position = position;
+    fake.rotation = rotation;
+    fake.velocity = {};
+}
+
+std::optional<Hit> raycast(const WorldImpl& impl, math::Vec3, math::Vec3, float max_distance,
+                           const QueryFilter& filter) noexcept {
+    return nearest(impl, impl.ray_hits, max_distance, filter);
+}
+
+std::size_t raycast_all(const WorldImpl& impl, math::Vec3, math::Vec3, float max_distance, std::span<Hit> hits,
+                        const QueryFilter& filter) noexcept {
+    std::size_t count = 0;
+    for (const Hit& hit : impl.ray_hits) {
+        if (count == hits.size()) {
+            break;
+        }
+        if (hit.distance <= max_distance && passes(impl, hit.body, filter)) {
+            hits[count++] = hit;
+        }
+    }
+    return count;
+}
+
+std::optional<Hit> shape_cast(const WorldImpl& impl, const Shape&, const math::Transform&, math::Vec3,
+                              float max_distance, const QueryFilter& filter) noexcept {
+    return nearest(impl, impl.shape_cast_hits, max_distance, filter);
+}
+
+std::size_t overlap(const WorldImpl& impl, const Shape&, const math::Transform&, std::span<BodyId> bodies,
+                    const QueryFilter& filter) noexcept {
+    std::size_t count = 0;
+    for (const BodyId body : impl.overlaps) {
+        if (count == bodies.size()) {
+            break;
+        }
+        if (passes(impl, body, filter)) {
+            bodies[count++] = body;
+        }
+    }
+    return count;
+}
+
+} // namespace engine
+
+} // namespace bytee::physics::detail

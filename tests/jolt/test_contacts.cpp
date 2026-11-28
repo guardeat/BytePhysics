@@ -1,5 +1,7 @@
 // Jolt: contact events — reported once when bodies start touching, with the closing speed at first touch.
 
+#include "support/scene.hpp"
+
 #include <bytee/physics/world.hpp>
 
 #include <doctest/doctest.h>
@@ -10,15 +12,10 @@
 namespace physics = bytee::physics;
 namespace math = bytee::math;
 
+using bytee::tests::add_floor;
+using bytee::tests::k_step;
+
 namespace {
-
-constexpr float k_step = 1.0f / 60.0f;
-
-physics::BodyId add_floor(physics::World& world) {
-    return *world.create_body({.shape = physics::Box{.half_extents = {50.0f, 0.5f, 50.0f}},
-                               .transform = {.translation = {0.0f, -0.5f, 0.0f}},
-                               .motion = physics::MotionType::Static});
-}
 
 physics::BodyId drop_ball(physics::World& world, math::Vec3 at) {
     return *world.create_body(

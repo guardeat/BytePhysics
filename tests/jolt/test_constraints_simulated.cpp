@@ -1,5 +1,7 @@
 // Jolt: constraints simulated — joints hold bodies, limits stop them, motors drive them.
 
+#include "support/scene.hpp"
+
 #include <bytee/math/scalar.hpp>
 #include <bytee/physics/world.hpp>
 
@@ -10,15 +12,10 @@
 namespace physics = bytee::physics;
 namespace math = bytee::math;
 
+using bytee::tests::k_step;
+using bytee::tests::run;
+
 namespace {
-
-constexpr float k_step = 1.0f / 60.0f;
-
-void run(physics::World& world, float seconds) {
-    for (float t = 0.0f; t < seconds - 1e-4f; t += k_step) {
-        world.step(k_step);
-    }
-}
 
 // A 1 m × 2 m door, its hinge along its left edge at x = 0 (the door spans x in [0, 1]).
 physics::BodyId add_door(physics::World& world) {

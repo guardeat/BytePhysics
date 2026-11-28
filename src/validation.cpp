@@ -1,3 +1,5 @@
+// Validation of worlds, shapes, materials and bodies (the other areas: validation_*.cpp).
+
 #include "validation_rules.hpp"
 
 #include <bytee/math/scalar.hpp>

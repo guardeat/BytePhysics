@@ -38,10 +38,12 @@ include/bytee/physics/
   contact.hpp       ContactEvent
   character.hpp     CharacterDesc, CharacterState
   world.hpp         WorldDesc, World
-  detail/           internals inline code and implementations need: validation, SlotMap
-src/                engine-independent code: validation, errors, layers
-jolt/               bytee::physics_jolt: World's definitions on Jolt, private headers
-fake/               bytee::physics_fake: World's definitions, scripted
+  detail/           internals implementations need: validation, SlotMap, WorldCore (records), WorldAccess
+src/                engine-independent code: validation, errors, layers, shapes
+front/              the front-end: every World function, written once, compiled into each implementation;
+                    engine.hpp, the engine functions an implementation supplies
+jolt/               bytee::physics_jolt: the engine functions on Jolt, private headers
+fake/               bytee::physics_fake: the engine functions, scripted; include/bytee/physics/fake.hpp
 tests/              doctest tests (contract tests run against each implementation), death tests
 benchmarks/         micro-benchmarks (Jolt)
 ```
@@ -70,8 +72,14 @@ public:
 };
 }
 ```
-Every member function of `World` is defined in exactly one implementation library (`jolt/world.cpp`, ...), which
-also defines `detail::WorldImpl`. Libraries built on BytePhysics (ByteAnimation's `anim_physics`) link only
+Every member function of `World` is written once, in the **front-end** (`front/*.cpp`), and compiled into each
+implementation library. The front-end does everything that does not depend on the engine: validation, asserts, ids
+and the `detail::WorldCore` records (motion type, layer, user data, constraint counts, part refs, joint kinds), and
+error messages. It calls the **engine functions** (`front/engine.hpp`, namespace `detail::engine`) that each
+implementation defines next to its `detail::WorldImpl`, which holds a `WorldCore` whose records carry the engine's
+own data (`BodyRecord<JoltBody>`, ...). So the Jolt and fake worlds behave identically wherever the engine is not
+involved, by construction. Implementations reach a world's `WorldImpl` through `detail::WorldAccess` (World's only
+friend). Libraries built on BytePhysics (ByteAnimation's `anim_physics`) link only
 `bytee::physics`; the **executable** links one implementation. Linking none is an undefined-symbol error, linking two
 is a duplicate-symbol error — both at link time, never at run time.
 
@@ -208,8 +216,8 @@ for (const physics::ContactEvent& contact : world->contacts()) {
 - Moves from ByteAnimation (`physics_jolt/`): the ragdoll store, the body build, the runtime lease and their tests.
 - Allocation: our code allocates nothing per frame, and neither does Jolt, with one exception inside Jolt — its broad
   phase rebuilds the part of its tree that moving bodies changed during a step and allocates that update's node list
-  through Jolt's allocator (`QuadTree::UpdatePrepare`, ≤ 2 blocks per step). Removing it would take a pool behind
-  Jolt's process-wide allocation hooks (more global state) or a patched Jolt; open for decision.
+  through Jolt's allocator (`QuadTree::UpdatePrepare`, ≤ 2 blocks per step). Accepted (2026-11-28): removing it would
+  take a pool behind Jolt's process-wide allocation hooks (more global state) or a patched Jolt.
 
 ## 11. Character controller
 ```cpp
