@@ -206,6 +206,10 @@ for (const physics::ContactEvent& contact : world->contacts()) {
   preallocated, lock-free buffer.
 - Character controller (§11) uses `JPH::CharacterVirtual`.
 - Moves from ByteAnimation (`physics_jolt/`): the ragdoll store, the body build, the runtime lease and their tests.
+- Allocation: our code allocates nothing per frame, and neither does Jolt, with one exception inside Jolt — its broad
+  phase rebuilds the part of its tree that moving bodies changed during a step and allocates that update's node list
+  through Jolt's allocator (`QuadTree::UpdatePrepare`, ≤ 2 blocks per step). Removing it would take a pool behind
+  Jolt's process-wide allocation hooks (more global state) or a patched Jolt; open for decision.
 
 ## 11. Character controller
 ```cpp
@@ -241,10 +245,16 @@ const physics::CharacterState state = world->character(player); // position, vel
 - Presets `debug`, `release` (LTO), `asan`, `tsan`; Jolt is compiled optimized in Debug too (unoptimized it dominates
   every debug step). The tsan preset runs tests with `tests/tsan_suppressions.txt`: one documented, provably
   harmless race in Jolt's debug-only mutex owner check.
-- Tests (doctest): per area, linked with the Jolt implementation; **contract tests** — behaviour any implementation
-  must have (ids, validation, capacities, the articulation contract) — compiled once per implementation; the fake's
-  own tests; death tests for the asserts; zero-allocation tests for per-frame calls.
-- Benchmarks: stepping N bodies, articulation drive + read per character, raycasts, contact collection.
+- Tests (doctest): **contract tests** (`tests/contract/`) — behaviour any implementation must have (ids, validation,
+  capacities, stored state, the articulation contract) — compiled once per implementation; Jolt simulation tests
+  (`tests/jolt/`); the fake's scripting tests (`tests/fake/`); death tests for the asserts; zero-allocation tests
+  (`tests/allocation/`: operator new replaced, Jolt's allocation hooks counted) for per-frame calls on both
+  implementations.
+- The fake is scripted through `<bytee/physics/fake.hpp>` (`bytee::physics_fake` only): ray / shape-cast hits,
+  overlaps, contact events for the next step, sleep, character ground; it records drives and steps. Scripted answers
+  are filtered like real ones (distance, destroyed bodies, `QueryFilter`).
+- Benchmarks (`bytee_physics_benchmarks [--quick]`, run quick in ctest): stepping N bodies (1 and 4 threads),
+  articulation drive + read and whole frames per character, each query kind, contact collection per event.
 
 ## 15. ByteAnimation on BytePhysics
 - `anim_physics` depends on `bytee::physics` (API only): `PhysicalCharacter` builds its articulation from the

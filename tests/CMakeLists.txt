@@ -52,8 +52,27 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
     )
 endif()
 
+# Zero-allocation tests replace the global operator new (allocation/counting_allocator.cpp) and count Jolt's
+# allocation hooks (allocation/jolt_hooks.cpp, which links Jolt): added outside the per-file ctest entries, so the
+# replacement never affects the other tests.
+if(BYTEE_PHYSICS_BUILD_JOLT)
+    bytee_physics_add_test_executable(bytee_physics_jolt_allocation_tests
+        SOURCES allocation/test_jolt_allocations.cpp
+        LIBRARIES bytee::physics_jolt Jolt
+    )
+    target_sources(bytee_physics_jolt_allocation_tests PRIVATE allocation/counting_allocator.cpp
+                                                               allocation/jolt_hooks.cpp)
+endif()
+
+bytee_physics_add_test_executable(bytee_physics_fake_allocation_tests
+    SOURCES allocation/test_fake_allocations.cpp
+    LIBRARIES bytee::physics_fake
+)
+target_sources(bytee_physics_fake_allocation_tests PRIVATE allocation/counting_allocator.cpp)
+
 bytee_physics_add_test_executable(bytee_physics_fake_tests
     SOURCES ${bytee_physics_contract_tests}
+            fake/test_script.cpp
     LIBRARIES bytee::physics_fake
 )
 
@@ -90,4 +109,10 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON" OR (BYTEE_PHYSICS_ASSERTS STREQUAL "AUTO"
     bytee_physics_add_death_case(destroy_part_body "message:   destroy_body: the body is an articulation part")
     bytee_physics_add_death_case(stale_character_id
         "message:   id [(]index 0, generation 1[)] is stale or not from this world")
+endif()
+
+# The benchmarks run as a test in quick mode (small workloads, one run): judged by exit code only.
+if(TARGET bytee_physics_benchmarks)
+    add_test(NAME bytee_physics_benchmarks.quick COMMAND bytee_physics_benchmarks --quick)
+    set_tests_properties(bytee_physics_benchmarks.quick PROPERTIES LABELS benchmark)
 endif()

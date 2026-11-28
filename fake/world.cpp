@@ -4,7 +4,9 @@
 
 #include <bytee/physics/detail/validation.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 
 namespace bytee::physics {
@@ -13,8 +15,10 @@ Result<World> World::create(const WorldDesc& desc) {
     if (Result<void> valid = detail::validate(desc); !valid) {
         return std::unexpected{std::move(valid.error())};
     }
-    return World{std::make_unique<detail::WorldImpl>(
-        detail::WorldImpl{.gravity = desc.gravity, .layers = desc.layers, .capacity = desc.capacity})};
+    auto impl = std::make_unique<detail::WorldImpl>(
+        detail::WorldImpl{.gravity = desc.gravity, .layers = desc.layers, .capacity = desc.capacity});
+    impl->contacts.reserve(desc.capacity.contact_events);
+    return World{std::move(impl)};
 }
 
 World::World(std::unique_ptr<detail::WorldImpl> impl) noexcept
@@ -25,12 +29,21 @@ World::~World() = default;
 
 void World::step(float seconds) {
     detail::assert_step(seconds);
+    detail::WorldImpl& impl = *impl_;
     // Nothing is simulated: kinematic bodies arrive where they were sent, everything else stays as it was told.
-    impl_->bodies.for_each([](detail::FakeBody& body) {
+    impl.bodies.for_each([](detail::FakeBody& body) {
         if (body.kinematic_target) {
             body.transform = *std::exchange(body.kinematic_target, std::nullopt);
         }
     });
+    // The scripted contacts are this step's (contacts is reserved to the capacity: no allocation).
+    const std::size_t kept = std::min<std::size_t>(impl.pending_contacts.size(), impl.capacity.contact_events);
+    impl.contacts.assign(impl.pending_contacts.begin(),
+                         impl.pending_contacts.begin() + static_cast<std::ptrdiff_t>(kept));
+    impl.dropped_contacts = static_cast<std::uint32_t>(impl.pending_contacts.size() - kept);
+    impl.pending_contacts.clear();
+    ++impl.steps;
+    impl.seconds += static_cast<double>(seconds);
 }
 
 math::Vec3 World::gravity() const noexcept {
@@ -47,11 +60,11 @@ const CollisionMatrix& World::layers() const noexcept {
 }
 
 std::span<const ContactEvent> World::contacts() const noexcept {
-    return {};
+    return impl_->contacts;
 }
 
 std::uint32_t World::dropped_contacts() const noexcept {
-    return 0;
+    return impl_->dropped_contacts;
 }
 
 } // namespace bytee::physics

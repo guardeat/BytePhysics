@@ -55,6 +55,10 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
 endif()
 add_subdirectory(fake)
 
+if(BYTEE_PHYSICS_BUILD_BENCHMARKS AND BYTEE_PHYSICS_BUILD_JOLT)
+    add_subdirectory(benchmarks)
+endif()
+
 if(BYTEE_PHYSICS_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

@@ -43,6 +43,7 @@ struct FakeCharacter {
     math::Vec3 position;
     math::Quat rotation;
     math::Vec3 velocity;
+    std::optional<Ground> ground; // scripted
 };
 
 struct WorldImpl {
@@ -53,6 +54,19 @@ struct WorldImpl {
     SlotMap<ConstraintTag, FakeConstraint> constraints{capacity.constraints};
     SlotMap<ArticulationTag, FakeArticulation> articulations{capacity.articulations};
     SlotMap<CharacterTag, FakeCharacter> characters{capacity.characters};
+
+    // Scripted answers (fake.hpp).
+    std::vector<Hit> ray_hits;        // sorted nearest first
+    std::vector<Hit> shape_cast_hits; // sorted nearest first
+    std::vector<BodyId> overlaps;
+    std::vector<ContactEvent> pending_contacts; // reported by the next step
+    std::vector<ContactEvent> contacts;         // the last step's (at most capacity.contact_events)
+    std::uint32_t dropped_contacts = 0;
+    std::uint64_t steps = 0;
+    double seconds = 0.0;
 };
+
+// Whether a scripted answer naming `body` passes a query's filter.
+[[nodiscard]] bool passes(const WorldImpl& impl, BodyId body, const QueryFilter& filter) noexcept;
 
 } // namespace bytee::physics::detail

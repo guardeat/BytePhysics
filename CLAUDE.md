@@ -71,7 +71,9 @@ optional.**
 
 ## Performance rules
 - No heap allocation, exceptions, RTTI or locks in per-frame calls (driving, reading, stepping, queries, contacts);
-  capacities are set when the world is created.
+  capacities are set when the world is created. Known exception, open for decision (architecture §10): Jolt's broad
+  phase allocates its tree-update node list through Jolt's allocator during steps that moved bodies (≤ 2 blocks per
+  step); the zero-allocation tests bound it.
 - One call per articulation per frame to drive it and one to read it (spans of parts), never one per part.
 - Asserts compile out in Release. Release builds use LTO (it inlines across the API / implementation boundary).
 - Measure before and after optimizations that complicate code; keep benchmarks in `benchmarks/`.

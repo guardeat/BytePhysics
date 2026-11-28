@@ -23,7 +23,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 - [x] **Step 7 — Articulations.** `create_articulation`, batched `drive` / `read`, `teleport`, impulses, speed, sleep,
   `part_body`, contact events naming parts — ported from ByteAnimation's Jolt ragdoll store, with its tests.
 - [x] **Step 8 — Character controller.** Capsule mover: slide, step up, slopes, pushing dynamic bodies, grounded state.
-- [ ] **Step 9 — Fake implementation, benchmarks, docs.** The scripted `bytee::physics_fake` complete, benchmarks
+- [x] **Step 9 — Fake implementation, benchmarks, docs.** The scripted `bytee::physics_fake` complete, benchmarks
   (step, articulation drive + read, queries, contacts), zero-allocation tests, README.
 
 ## ByteAnimation migration (in ByteAnimation, after Step 7)

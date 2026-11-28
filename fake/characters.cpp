@@ -1,4 +1,5 @@
-// World's character functions in the fake implementation: characters move exactly at their desired velocity.
+// World's character functions in the fake implementation: characters move exactly at their desired velocity and
+// stand on the ground scripted for them (fake::set_ground).
 
 #include "world_impl.hpp"
 
@@ -43,13 +44,16 @@ void World::move_character(CharacterId character, math::Vec3 desired_velocity, f
 
 CharacterState World::character(CharacterId character) const noexcept {
     const detail::FakeCharacter& fake = impl_->characters[character];
-    return {.position = fake.position, .rotation = fake.rotation, .velocity = fake.velocity, .ground = std::nullopt};
+    return {.position = fake.position, .rotation = fake.rotation, .velocity = fake.velocity, .ground = fake.ground};
 }
 
 void World::set_character_transform(CharacterId character, math::Vec3 position, math::Quat rotation) noexcept {
     BYTEE_PHYSICS_ASSERT(detail::is_finite(position) && detail::is_unit(rotation),
                          "set_character_transform: the position must be finite and the rotation unit length");
-    impl_->characters[character] = {.position = position, .rotation = rotation, .velocity = {}};
+    detail::FakeCharacter& fake = impl_->characters[character];
+    fake.position = position;
+    fake.rotation = rotation;
+    fake.velocity = {};
 }
 
 } // namespace bytee::physics
