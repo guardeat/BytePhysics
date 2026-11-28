@@ -30,6 +30,7 @@ Result<BodyId> World::create_body(const BodyDesc& desc) {
 void World::destroy_body(BodyId body) noexcept {
     BYTEE_PHYSICS_ASSERT(impl_->bodies[body].constraints == 0, "destroy_body: {} constraints still hold the body",
                          impl_->bodies[body].constraints);
+    BYTEE_PHYSICS_ASSERT(!impl_->bodies[body].part, "destroy_body: the body is an articulation part");
     impl_->bodies.erase(body);
 }
 

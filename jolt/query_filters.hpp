@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
 #include <algorithm>
+#include <optional>
 
 namespace bytee::physics::detail {
 
@@ -23,14 +24,20 @@ public:
     bool ShouldCollide(JPH::ObjectLayer layer) const override { return layers_.contains(api_layer(layer)); }
 };
 
+// Ignores the listed bodies and, by its Jolt collision group, an articulation's parts.
 class IgnoredBodiesFilter final : public JPH::BodyFilter {
 private:
     std::span<const BodyId> ignore_;
+    std::optional<JPH::CollisionGroup::GroupID> ignore_group_;
 
 public:
-    explicit IgnoredBodiesFilter(std::span<const BodyId> ignore) noexcept
-        : ignore_(ignore) {}
+    IgnoredBodiesFilter(std::span<const BodyId> ignore, std::optional<JPH::CollisionGroup::GroupID> group) noexcept
+        : ignore_(ignore)
+        , ignore_group_(group) {}
     bool ShouldCollideLocked(const JPH::Body& body) const override {
+        if (ignore_group_ && body.GetCollisionGroup().GetGroupID() == *ignore_group_) {
+            return false;
+        }
         return std::ranges::find(ignore_, unpack_body(body.GetUserData())) == ignore_.end();
     }
 };
@@ -41,9 +48,18 @@ struct JoltQueryFilter {
     LayerMaskFilter layers;
     IgnoredBodiesFilter bodies;
 
-    explicit JoltQueryFilter(const QueryFilter& filter) noexcept
+    JoltQueryFilter(const WorldImpl& impl, const QueryFilter& filter) noexcept
         : layers(filter.layers)
-        , bodies(filter.ignore) {}
+        , bodies(filter.ignore, ignored_group(impl, filter)) {}
+
+private:
+    static std::optional<JPH::CollisionGroup::GroupID> ignored_group(const WorldImpl& impl,
+                                                                     const QueryFilter& filter) noexcept {
+        if (!filter.ignore_articulation) {
+            return std::nullopt;
+        }
+        return collision_group(impl.articulations[*filter.ignore_articulation].ragdoll->GetBodyID(0));
+    }
 };
 
 } // namespace bytee::physics::detail

@@ -44,14 +44,22 @@ WorldImpl::WorldImpl(const WorldDesc& desc)
     , object_pairs(desc.layers)
     , temp_allocator(temp_memory_bytes(desc.capacity))
     , job_system(make_job_system(desc.threads))
-    , contacts(desc.capacity.contact_events)
+    , contacts(bodies, desc.capacity.contact_events) // binds to `bodies`, constructed below; read only in steps
     , bodies(desc.capacity.bodies)
-    , constraints(desc.capacity.constraints) {
+    , constraints(desc.capacity.constraints)
+    , articulations(desc.capacity.articulations) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
                 object_vs_broad_phase, object_pairs);
     system.SetGravity(to_jolt(desc.gravity));
     system.SetContactListener(&contacts);
+}
+
+WorldImpl::~WorldImpl() {
+    articulations.for_each([this](JoltArticulation& articulation) {
+        system.RemoveConstraint(articulation.anchor);
+        articulation.ragdoll->RemoveFromPhysicsSystem();
+    });
 }
 
 } // namespace detail

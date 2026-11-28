@@ -5,6 +5,7 @@
 
 #include <bytee/physics/world.hpp>
 
+#include <array>
 #include <limits>
 
 namespace physics = bytee::physics;
@@ -49,4 +50,23 @@ void bytee::tests::death::wrong_joint_kind() {
     const physics::BodyId body = *world.create_body({});
     const physics::ConstraintId fixed = *world.create_constraint({.a = body});
     world.set_motor_target(fixed, 1.0f);
+}
+
+namespace {
+
+const physics::PartDesc k_single_part{};
+
+} // namespace
+
+void bytee::tests::death::drive_span_size() {
+    physics::World world = *physics::World::create();
+    const physics::ArticulationId body = *world.create_articulation({.parts = {&k_single_part, 1}});
+    const std::array<physics::PartDrive, 2> drives{};
+    world.drive(body, drives);
+}
+
+void bytee::tests::death::destroy_part_body() {
+    physics::World world = *physics::World::create();
+    const physics::ArticulationId body = *world.create_articulation({.parts = {&k_single_part, 1}});
+    world.destroy_body(world.part_body(body, 0));
 }

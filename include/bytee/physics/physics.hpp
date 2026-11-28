@@ -2,6 +2,7 @@
 
 // Everything in BytePhysics' API. Prefer the specific headers in library code; this is for applications and samples.
 
+#include <bytee/physics/articulation.hpp>
 #include <bytee/physics/body.hpp>
 #include <bytee/physics/config.hpp>
 #include <bytee/physics/constraint.hpp>

@@ -9,16 +9,21 @@
 //   }
 
 #include <bytee/math/vec.hpp>
+#include <bytee/physics/articulation.hpp>
 #include <bytee/physics/ids.hpp>
+
+#include <optional>
 
 namespace bytee::physics {
 
 struct ContactEvent {
     BodyId a;
     BodyId b;
-    math::Vec3 point;           // world space, between the two surfaces
-    math::Vec3 normal;          // unit, from a into b
-    float closing_speed = 0.0f; // m/s (≥ 0): how fast a and b approached along the normal when they first touched
+    math::Vec3 point;              // world space, between the two surfaces
+    math::Vec3 normal;             // unit, from a into b
+    float closing_speed = 0.0f;    // m/s (≥ 0): how fast a and b approached along the normal when they first touched
+    std::optional<PartRef> part_a; // the articulation part a is, if any (two parts of one articulation never report)
+    std::optional<PartRef> part_b;
 };
 
 } // namespace bytee::physics

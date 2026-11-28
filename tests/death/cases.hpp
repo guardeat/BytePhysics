@@ -17,5 +17,7 @@ void stale_body_id();
 void impulse_on_static_body();
 void destroy_held_body();
 void wrong_joint_kind();
+void drive_span_size();
+void destroy_part_body();
 
 } // namespace bytee::tests::death

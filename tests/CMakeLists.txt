@@ -32,6 +32,7 @@ bytee_physics_add_test_executable(bytee_physics_api_tests
 # Contract tests: behaviour every implementation must have, compiled once per implementation.
 set(bytee_physics_contract_tests
     contract/test_world.cpp
+    contract/test_articulations.cpp
     contract/test_bodies.cpp
     contract/test_constraints.cpp
     contract/test_queries.cpp
@@ -40,6 +41,7 @@ set(bytee_physics_contract_tests
 if(BYTEE_PHYSICS_BUILD_JOLT)
     bytee_physics_add_test_executable(bytee_physics_jolt_tests
         SOURCES ${bytee_physics_contract_tests}
+                jolt/test_articulations_simulated.cpp
                 jolt/test_bodies_simulated.cpp
                 jolt/test_constraints_simulated.cpp
                 jolt/test_contacts.cpp
@@ -82,4 +84,6 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON" OR (BYTEE_PHYSICS_ASSERTS STREQUAL "AUTO"
     bytee_physics_add_death_case(destroy_held_body "message:   destroy_body: 1 constraints still hold the body")
     bytee_physics_add_death_case(wrong_joint_kind
         "message:   set_motor_target[(]float[)]: the constraint is not a joint of that kind")
+    bytee_physics_add_death_case(drive_span_size "message:   drive: 2 entries for 1 parts")
+    bytee_physics_add_death_case(destroy_part_body "message:   destroy_body: the body is an articulation part")
 endif()

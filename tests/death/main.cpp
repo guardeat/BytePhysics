@@ -25,6 +25,8 @@ constexpr std::array k_cases{
     DeathCase{"impulse_on_static_body", death::impulse_on_static_body},
     DeathCase{"destroy_held_body", death::destroy_held_body},
     DeathCase{"wrong_joint_kind", death::wrong_joint_kind},
+    DeathCase{"drive_span_size", death::drive_span_size},
+    DeathCase{"destroy_part_body", death::destroy_part_body},
 };
 
 } // namespace

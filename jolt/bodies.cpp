@@ -81,6 +81,7 @@ void World::destroy_body(BodyId body) noexcept {
     detail::WorldImpl& impl = *impl_;
     BYTEE_PHYSICS_ASSERT(impl.bodies[body].constraints == 0, "destroy_body: {} constraints still hold the body",
                          impl.bodies[body].constraints);
+    BYTEE_PHYSICS_ASSERT(!impl.bodies[body].part, "destroy_body: the body is an articulation part");
     const JPH::BodyID id = impl.jolt_id(body);
     impl.body_interface().RemoveBody(id);
     impl.body_interface().DestroyBody(id);

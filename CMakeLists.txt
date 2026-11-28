@@ -36,6 +36,7 @@ add_library(bytee_physics STATIC
     src/layers.cpp
     src/shapes.cpp
     src/validation.cpp
+    src/validation_joints.cpp
 )
 add_library(bytee::physics ALIAS bytee_physics)
 target_include_directories(bytee_physics PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)

@@ -109,7 +109,7 @@ JPH::RMat44 to_jolt(const math::Transform& transform) noexcept {
 std::optional<Hit> World::raycast(math::Vec3 origin, math::Vec3 direction, float max_distance,
                                   const QueryFilter& filter) const noexcept {
     const JPH::RRayCast ray = make_ray(origin, direction, max_distance);
-    const detail::JoltQueryFilter jolt_filter{filter};
+    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
     JPH::RayCastResult result;
     if (!impl_->system.GetNarrowPhaseQueryNoLock().CastRay(ray, result, jolt_filter.broad_phase, jolt_filter.layers,
                                                            jolt_filter.bodies)) {
@@ -124,7 +124,7 @@ std::size_t World::raycast_all(math::Vec3 origin, math::Vec3 direction, float ma
     if (hits.empty()) {
         return 0;
     }
-    const detail::JoltQueryFilter jolt_filter{filter};
+    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
     NearestRayHits collector{*impl_, ray, max_distance, hits};
     impl_->system.GetNarrowPhaseQueryNoLock().CastRay(ray, JPH::RayCastSettings{}, collector, jolt_filter.broad_phase,
                                                       jolt_filter.layers, jolt_filter.bodies);
@@ -140,7 +140,7 @@ std::optional<Hit> World::shape_cast(const Shape& shape, const math::Transform& 
         &cast_shape.get(), JPH::Vec3::sOne(), to_jolt(start), detail::to_jolt(direction * max_distance));
     JPH::ShapeCastSettings settings;
     settings.mReturnDeepestPoint = true; // a cast that starts touching reports where it touches most
-    const detail::JoltQueryFilter jolt_filter{filter};
+    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
     impl_->system.GetNarrowPhaseQueryNoLock().CastShape(cast, settings, JPH::RVec3::sZero(), collector,
                                                         jolt_filter.broad_phase, jolt_filter.layers,
@@ -164,7 +164,7 @@ std::size_t World::overlap(const Shape& shape, const math::Transform& where, std
     const detail::StackShape query_shape{shape};
     const JPH::Shape& jolt_shape = query_shape.get();
     const JPH::RMat44 center_of_mass = to_jolt(where).PreTranslated(jolt_shape.GetCenterOfMass());
-    const detail::JoltQueryFilter jolt_filter{filter};
+    const detail::JoltQueryFilter jolt_filter{*impl_, filter};
     OverlappingBodies collector{*impl_, bodies};
     impl_->system.GetNarrowPhaseQueryNoLock().CollideShape(
         &jolt_shape, JPH::Vec3::sOne(), center_of_mass, JPH::CollideShapeSettings{}, JPH::RVec3::sZero(), collector,

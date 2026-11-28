@@ -33,9 +33,9 @@ include/bytee/physics/
   shapes.hpp        Sphere, Box, Capsule, Shape (std::variant)
   body.hpp          MotionType, BodyDesc, Material
   constraint.hpp    Motor, JointLimits, FixedJoint / HingeJoint / SwingTwistJoint / SixDofJoint, ConstraintDesc
-  articulation.hpp  PartDesc, ArticulationDesc, PartDrive, RootDrive
+  articulation.hpp  PartDesc, PartJoint, ArticulationDesc, PartSprings, PartDrive, PartRef
   query.hpp         Hit, LayerMask, QueryFilter
-  contact.hpp       ContactEvent, PartRef
+  contact.hpp       ContactEvent
   character.hpp     CharacterDesc, CharacterState
   world.hpp         WorldDesc, World
   detail/           internals inline code and implementations need: validation, SlotMap
@@ -152,10 +152,10 @@ A tree of bodies created, driven and read as one unit — what a physical charac
 optimized form (Jolt's `Ragdoll`).
 ```cpp
 const physics::ArticulationId body = *world->create_articulation({
-    .parts = parts,                    // PartDesc: shape, transform, mass, parent (earlier part), joint limits
-    .root = physics::RootDrive::Anchored, // the root pulled to a target by a six-DOF motor; or Free
-    .layer = characters,               // parts of one articulation never collide with each other
-    .motors = {.frequency = 8.0f, .damping = 1.0f},
+    .parts = parts,          // PartDesc: world transform (its joint), shape + shape_offset, mass, parent (earlier part),
+                             // joint limits (SwingTwistLimits or HingeLimits, axes in the part's frame)
+    .layer = characters,     // a part never collides with its parent or children
+    .springs = {.frequency = 8.0f, .damping = 1.0f},
 });
 // every frame, one call each:
 world->drive(body, part_drives);       // span<const PartDrive>: target (root: world transform; others: rotation
@@ -163,8 +163,13 @@ world->drive(body, part_drives);       // span<const PartDrive>: target (root: w
 world->step(dt);
 world->read(body, part_transforms);    // span<math::Transform>: every part's world transform
 ```
-- Also: `teleport` (place every part, stop all motion), `add_impulse(body, part, impulse)`, `max_speed`, `is_asleep`,
-  `part_body(body, part)` (the part's `BodyId`, for contacts and queries), destroy.
+- The root is always anchored to the world by a six-DOF joint whose motors pull it to its target; at strength 0 its
+  motors are off and every axis is free, so the articulation is limp.
+- Also: `teleport` (place every part, stop all motion), `max_speed`, `is_asleep`, `part_body(body, part)` (the part's
+  `BodyId`: impulses, velocities, contacts and queries use the body API), destroy. Parts are bodies of the world
+  (they cannot be destroyed on their own) and contact events name them (`PartRef`); contacts between two parts of
+  one articulation are not reported; `QueryFilter::ignore_articulation` skips a character's own parts.
+- Part masses may be evened out by the implementation for a stable simulation (Jolt's `RagdollSettings::Stabilize`).
 - This is the contract ByteAnimation's `PhysicsBackend` has today (create, drive, read, teleport, impulse, speed,
   sleep), so ByteAnimation's physical characters move onto it without changing behaviour.
 

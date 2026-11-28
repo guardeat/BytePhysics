@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace bytee::physics::detail {
 
@@ -23,11 +24,18 @@ struct FakeBody {
     bool asleep = false;
     std::uint64_t user_data = 0;
     std::uint32_t constraints = 0; // constraints holding the body
+    std::optional<PartRef> part;   // the articulation part the body is, if any
 };
 
 // A constraint as the fake keeps it: its description, with motors changed as told.
 struct FakeConstraint {
     ConstraintDesc desc;
+};
+
+// An articulation as the fake keeps it: its parts' bodies and the last drive it was given.
+struct FakeArticulation {
+    std::vector<BodyId> parts;
+    std::vector<PartDrive> drives; // one per part, sized at creation
 };
 
 struct WorldImpl {
@@ -36,6 +44,7 @@ struct WorldImpl {
     WorldCapacity capacity;
     SlotMap<BodyTag, FakeBody> bodies{capacity.bodies};
     SlotMap<ConstraintTag, FakeConstraint> constraints{capacity.constraints};
+    SlotMap<ArticulationTag, FakeArticulation> articulations{capacity.articulations};
 };
 
 } // namespace bytee::physics::detail

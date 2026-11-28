@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <initializer_list>
+#include <optional>
 #include <span>
 
 namespace bytee::physics {
@@ -48,6 +49,7 @@ public:
 struct QueryFilter {
     LayerMask layers;               // bodies on these layers only
     std::span<const BodyId> ignore; // never these bodies (a thrower's own body); viewed during the query only
+    std::optional<ArticulationId> ignore_articulation; // never this articulation's parts (a character's own body)
 };
 
 // Where a ray or a swept shape first touches a body.

@@ -12,6 +12,7 @@
 
 #include <bytee/math/transform.hpp>
 #include <bytee/math/vec.hpp>
+#include <bytee/physics/articulation.hpp>
 #include <bytee/physics/body.hpp>
 #include <bytee/physics/constraint.hpp>
 #include <bytee/physics/contact.hpp>
@@ -33,6 +34,7 @@ namespace bytee::physics {
 struct WorldCapacity {
     std::uint32_t bodies = 4096;
     std::uint32_t constraints = 4096;
+    std::uint32_t articulations = 256;
     std::uint32_t body_pairs = 16384;         // pairs of bodies whose bounds overlap, per step
     std::uint32_t contact_constraints = 8192; // touching pairs the solver handles, per step
     std::uint32_t contact_events = 1024;      // contact events kept per step (World::contacts)
@@ -148,6 +150,29 @@ public:
     void set_translation_target(ConstraintId constraint, math::Vec3 target) noexcept;
     // Hinges: the current angle (radians, 0 as created).
     [[nodiscard]] float hinge_angle(ConstraintId constraint) const noexcept;
+
+    // Articulations (articulation.hpp). Every function taking an ArticulationId asserts that it names a living
+    // articulation; spans hold one entry per part (asserted).
+    //
+    // ErrorCode::InvalidArgument for an impossible description (no parts, a parent that is not an earlier part, an
+    // invalid shape, mass or limit); ErrorCode::CapacityExceeded when the world has no room for the articulation or
+    // its bodies. Its parts are bodies of the world (part_body), destroyed with it.
+    [[nodiscard]] Result<ArticulationId> create_articulation(const ArticulationDesc& desc);
+    void destroy_articulation(ArticulationId articulation) noexcept;
+    [[nodiscard]] bool contains(ArticulationId articulation) const noexcept; // false once destroyed
+    [[nodiscard]] std::uint32_t articulation_count() const noexcept;
+    [[nodiscard]] std::uint32_t part_count(ArticulationId articulation) const noexcept;
+    [[nodiscard]] BodyId part_body(ArticulationId articulation, std::uint32_t part) const noexcept;
+
+    // Sets every part's motor, waking the articulation when any motor is on.
+    void drive(ArticulationId articulation, std::span<const PartDrive> parts) noexcept;
+    // Every part's world transform.
+    void read(ArticulationId articulation, std::span<math::Transform> parts) const noexcept;
+    // Places every part (world transforms) and stops all motion.
+    void teleport(ArticulationId articulation, std::span<const math::Transform> parts) noexcept;
+    // The linear speed of the fastest part (m/s).
+    [[nodiscard]] float max_speed(ArticulationId articulation) const noexcept;
+    [[nodiscard]] bool is_asleep(ArticulationId articulation) const noexcept;
 
     // Queries (query.hpp): they never change the world. Directions are unit length and distances positive
     // (asserted); spans are filled from the front.

@@ -4,6 +4,7 @@
 // and used by every implementation (so what is accepted never depends on the engine).
 
 #include <bytee/math/transform.hpp>
+#include <bytee/physics/articulation.hpp>
 #include <bytee/physics/body.hpp>
 #include <bytee/physics/config.hpp>
 #include <bytee/physics/constraint.hpp>
@@ -14,6 +15,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <variant>
@@ -22,6 +24,7 @@ namespace bytee::physics::detail {
 
 [[nodiscard]] Result<void> validate(const WorldDesc& desc);
 [[nodiscard]] Result<void> validate(const Shape& shape);
+[[nodiscard]] Result<void> validate(const Material& material);
 // Every rule of a body description; `layers` is the world's matrix.
 [[nodiscard]] Result<void> validate(const BodyDesc& desc, const CollisionMatrix& layers);
 // A valid dynamic body's mass (kg): the given one, or density × volume.
@@ -30,6 +33,18 @@ namespace bytee::physics::detail {
 [[nodiscard]] Result<void> validate(const Joint& joint);
 // Every rule of a constraint description, given its bodies' motion types (b: none for the world).
 [[nodiscard]] Result<void> validate(const ConstraintDesc& desc, MotionType a, std::optional<MotionType> b);
+
+// Every rule of an articulation description; `layers` is the world's matrix.
+[[nodiscard]] Result<void> validate(const ArticulationDesc& desc, const CollisionMatrix& layers);
+
+// A span passed for an articulation holds one entry per part.
+inline void assert_part_span([[maybe_unused]] std::size_t size, [[maybe_unused]] std::size_t parts,
+                             [[maybe_unused]] std::string_view function) noexcept {
+    BYTEE_PHYSICS_ASSERT(size == parts, "{}: {} entries for {} parts", function, size, parts);
+}
+
+// Every rule of one frame's drive (the sizes checked already).
+[[nodiscard]] bool is_valid_drive(std::span<const PartDrive> parts) noexcept;
 
 // The index of `Alternative_` among a variant's types (the variant's size when it is not one of them).
 template <class Alternative_, class... Types_>
