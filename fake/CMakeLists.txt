@@ -1,6 +1,7 @@
 # bytee::physics_fake — a scripted implementation for downstream logic tests (docs/architecture.md §4).
 add_library(bytee_physics_fake STATIC
     bodies.cpp
+    queries.cpp
     world.cpp
 )
 add_library(bytee::physics_fake ALIAS bytee_physics_fake)

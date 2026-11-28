@@ -16,7 +16,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   `bytee::physics_fake`. Contract tests (creation, capacities, invalid descriptions) on both.
 - [x] **Step 3 — Bodies & shapes.** Sphere, box, capsule; static / kinematic / dynamic; transforms, velocities,
   impulses, materials, sleeping, user data. Tests: falling, resting, bouncing, layers that do not collide.
-- [ ] **Step 4 — Queries.** Raycast (nearest, all), shape cast, overlap, `QueryFilter`.
+- [x] **Step 4 — Queries.** Raycast (nearest, all), shape cast, overlap, `QueryFilter`.
 - [ ] **Step 5 — Contact events.** Collected during the step into a preallocated buffer, read afterwards; closing
   speed; no events inside an articulation.
 - [ ] **Step 6 — Constraints & motors.** Fixed, hinge, swing-twist, six-DOF; limits; position / velocity motors.

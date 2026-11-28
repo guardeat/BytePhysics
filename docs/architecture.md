@@ -34,7 +34,7 @@ include/bytee/physics/
   body.hpp          MotionType, BodyDesc, Material
   constraint.hpp    Motor, JointLimits, FixedJoint / HingeJoint / SwingTwistJoint / SixDofJoint, ConstraintDesc
   articulation.hpp  PartDesc, ArticulationDesc, PartDrive, RootDrive
-  query.hpp         RayHit, ShapeHit, QueryFilter
+  query.hpp         Hit, LayerMask, QueryFilter
   contact.hpp       ContactEvent, PartRef
   character.hpp     CharacterDesc, CharacterState
   world.hpp         WorldDesc, World
@@ -164,7 +164,7 @@ world->read(body, part_transforms);    // span<math::Transform>: every part's wo
 
 ## 9. Queries and contact events
 ```cpp
-if (const std::optional<physics::RayHit> hit =
+if (const std::optional<physics::Hit> hit =
         world->raycast(foot + math::Vec3{0, 0.5f, 0}, -math::axis::y, 1.5f, {.layers = {scenery}})) {
     ground_height = hit->point.y;     // hit->body, hit->normal, hit->distance
 }
@@ -173,9 +173,11 @@ for (const physics::ContactEvent& contact : world->contacts()) {
     // contact.part_a / part_b: the articulation part a body belongs to, if any
 }
 ```
-- Queries: raycast (nearest hit, or all hits into a span), shape cast (sphere / box / capsule swept along a
-  direction), overlap (bodies touching a shape, into a span). A `QueryFilter` selects layers and can ignore bodies
-  or an articulation (a character's own parts).
+- Queries: `raycast` (nearest hit), `raycast_all` (the nearest N hits into a span, nearest first), `shape_cast`
+  (sphere / box / capsule swept along a direction), `overlap` (bodies touching a shape, into a span); one `Hit`
+  type (body, point, surface normal, distance). A `QueryFilter` selects layers (`LayerMask`) and can ignore bodies
+  or an articulation (a character's own parts). Queries never allocate: Jolt query shapes live on the stack
+  (embedded), collectors write into the caller's spans.
 - Contact events: bodies that started touching during the last step, with the closing speed at first touch — what a
   game turns into hits, sounds or damage. Contacts within one articulation are not reported. Events are collected
   inside the step (thread-safely, into the capacity set at creation) and read afterwards; no user code runs during a

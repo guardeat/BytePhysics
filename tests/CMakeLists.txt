@@ -9,7 +9,9 @@ function(bytee_physics_add_test_executable name)
     target_link_libraries(${name} PRIVATE bytee_physics_doctest ${arg_LIBRARIES})
     bytee_physics_configure_target(${name})
     foreach(source IN LISTS arg_SOURCES)
-        get_filename_component(stem "${source}" NAME_WE)
+        # contract/test_world.cpp -> <name>.contract.test_world
+        string(REGEX REPLACE "\\.cpp$" "" stem "${source}")
+        string(REPLACE "/" "." stem "${stem}")
         add_test(NAME ${name}.${stem} COMMAND ${name} "--source-file=*${source}")
         # A filter that selects nothing would pass silently.
         set_tests_properties(${name}.${stem} PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
@@ -27,12 +29,14 @@ bytee_physics_add_test_executable(bytee_physics_api_tests
 set(bytee_physics_contract_tests
     contract/test_world.cpp
     contract/test_bodies.cpp
+    contract/test_queries.cpp
 )
 
 if(BYTEE_PHYSICS_BUILD_JOLT)
     bytee_physics_add_test_executable(bytee_physics_jolt_tests
         SOURCES ${bytee_physics_contract_tests}
                 jolt/test_bodies_simulated.cpp
+                jolt/test_queries.cpp
         LIBRARIES bytee::physics_jolt
     )
 endif()

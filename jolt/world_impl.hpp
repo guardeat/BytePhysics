@@ -45,6 +45,7 @@ struct WorldImpl {
 
     // The interfaces for use outside a step (a world is used by one thread at a time: no locking needed).
     [[nodiscard]] JPH::BodyInterface& body_interface() noexcept { return system.GetBodyInterfaceNoLock(); }
+    [[nodiscard]] const JPH::BodyInterface& body_interface() const noexcept { return system.GetBodyInterfaceNoLock(); }
     [[nodiscard]] const JPH::BodyLockInterfaceNoLock& body_locks() const noexcept {
         return system.GetBodyLockInterfaceNoLock();
     }

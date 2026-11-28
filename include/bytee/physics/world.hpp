@@ -16,9 +16,14 @@
 #include <bytee/physics/error.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
+#include <bytee/physics/query.hpp>
+#include <bytee/physics/shapes.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <span>
 
 namespace bytee::physics {
 
@@ -107,6 +112,23 @@ public:
 
     [[nodiscard]] std::uint64_t user_data(BodyId body) const noexcept;
     void set_user_data(BodyId body, std::uint64_t user_data) noexcept;
+
+    // Queries (query.hpp): they never change the world. Directions are unit length and distances positive
+    // (asserted); spans are filled from the front.
+    //
+    // The nearest body a ray hits within `max_distance` meters.
+    [[nodiscard]] std::optional<Hit> raycast(math::Vec3 origin, math::Vec3 direction, float max_distance,
+                                             const QueryFilter& filter = {}) const noexcept;
+    // The nearest `hits.size()` bodies the ray hits, nearest first; returns how many were written.
+    std::size_t raycast_all(math::Vec3 origin, math::Vec3 direction, float max_distance, std::span<Hit> hits,
+                            const QueryFilter& filter = {}) const noexcept;
+    // The first body `shape`, placed at `start`, touches when swept along `direction` up to `max_distance`.
+    [[nodiscard]] std::optional<Hit> shape_cast(const Shape& shape, const math::Transform& start, math::Vec3 direction,
+                                                float max_distance, const QueryFilter& filter = {}) const noexcept;
+    // Bodies touching `shape` placed at `where`, up to `bodies.size()` (in no particular order); returns how many
+    // were written.
+    std::size_t overlap(const Shape& shape, const math::Transform& where, std::span<BodyId> bodies,
+                        const QueryFilter& filter = {}) const noexcept;
 
     // For implementations (WorldImpl is incomplete everywhere else).
     [[nodiscard]] detail::WorldImpl& impl() noexcept { return *impl_; }
