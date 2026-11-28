@@ -14,7 +14,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 - [x] **Step 2 — World core.** `ids.hpp`, `layers.hpp`, `WorldDesc`, `World::create` / `step`; the implementation
   libraries `bytee::physics_jolt` (Jolt fetched, pinned, optimized in Debug; the registry lease) and
   `bytee::physics_fake`. Contract tests (creation, capacities, invalid descriptions) on both.
-- [ ] **Step 3 — Bodies & shapes.** Sphere, box, capsule; static / kinematic / dynamic; transforms, velocities,
+- [x] **Step 3 — Bodies & shapes.** Sphere, box, capsule; static / kinematic / dynamic; transforms, velocities,
   impulses, materials, sleeping, user data. Tests: falling, resting, bouncing, layers that do not collide.
 - [ ] **Step 4 — Queries.** Raycast (nearest, all), shape cast, overlap, `QueryFilter`.
 - [ ] **Step 5 — Contact events.** Collected during the step into a preallocated buffer, read afterwards; closing

@@ -34,6 +34,7 @@ bytee_physics_add_bytemath()
 add_library(bytee_physics STATIC
     src/error.cpp
     src/layers.cpp
+    src/shapes.cpp
     src/validation.cpp
 )
 add_library(bytee::physics ALIAS bytee_physics)

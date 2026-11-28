@@ -43,7 +43,8 @@ WorldImpl::WorldImpl(const WorldDesc& desc)
     : layers(desc.layers)
     , object_pairs(desc.layers)
     , temp_allocator(temp_memory_bytes(desc.capacity))
-    , job_system(make_job_system(desc.threads)) {
+    , job_system(make_job_system(desc.threads))
+    , bodies(desc.capacity.bodies) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
                 object_vs_broad_phase, object_pairs);
@@ -68,6 +69,13 @@ World::~World() = default;
 void World::step(float seconds) {
     detail::assert_step(seconds);
     detail::WorldImpl& impl = *impl_;
+    // Bodies added one at a time leave the broad phase unbalanced; rebuilding it is worth it after many additions,
+    // not every step.
+    constexpr std::uint32_t k_rebuild_after = 64;
+    if (impl.bodies_added >= k_rebuild_after) {
+        impl.system.OptimizeBroadPhase();
+        impl.bodies_added = 0;
+    }
     const JPH::EPhysicsUpdateError errors =
         impl.system.Update(seconds, detail::collision_steps(seconds), &impl.temp_allocator, impl.job_system.get());
     BYTEE_PHYSICS_ASSERT(errors == JPH::EPhysicsUpdateError::None,

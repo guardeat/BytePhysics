@@ -21,6 +21,8 @@ constexpr std::array k_cases{
     DeathCase{"step_not_positive", death::step_not_positive},
     DeathCase{"gravity_not_finite", death::gravity_not_finite},
     DeathCase{"layer_not_in_matrix", death::layer_not_in_matrix},
+    DeathCase{"stale_body_id", death::stale_body_id},
+    DeathCase{"impulse_on_static_body", death::impulse_on_static_body},
 };
 
 } // namespace

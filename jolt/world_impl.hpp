@@ -6,14 +6,30 @@
 #include "layer_filters.hpp"
 #include "registry.hpp"
 
+#include <bytee/physics/detail/slot_map.hpp>
 #include <bytee/physics/world.hpp>
 
 #include <Jolt/Core/JobSystem.h>
 #include <Jolt/Core/TempAllocator.h>
+#include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <cstdint>
 #include <memory>
 
 namespace bytee::physics::detail {
+
+struct JoltBody {
+    JPH::BodyID id;
+    std::uint64_t user_data = 0;
+};
+
+// A Jolt body's user data is the BodyId it belongs to, so contacts and queries map Jolt bodies back to ids.
+[[nodiscard]] constexpr std::uint64_t pack(BodyId body) noexcept {
+    return std::uint64_t{body.index()} | (std::uint64_t{body.generation()} << 32u);
+}
+[[nodiscard]] constexpr BodyId unpack_body(std::uint64_t user_data) noexcept {
+    return BodyId{static_cast<std::uint32_t>(user_data), static_cast<std::uint32_t>(user_data >> 32u)};
+}
 
 struct WorldImpl {
     JoltRegistryLease registry; // first: Jolt is initialized before the members below and released after them
@@ -24,6 +40,15 @@ struct WorldImpl {
     JPH::TempAllocatorImpl temp_allocator;
     std::unique_ptr<JPH::JobSystem> job_system;
     JPH::PhysicsSystem system;
+    SlotMap<BodyTag, JoltBody> bodies;
+    std::uint32_t bodies_added = 0; // since the broad phase was last optimized
+
+    // The interfaces for use outside a step (a world is used by one thread at a time: no locking needed).
+    [[nodiscard]] JPH::BodyInterface& body_interface() noexcept { return system.GetBodyInterfaceNoLock(); }
+    [[nodiscard]] const JPH::BodyLockInterfaceNoLock& body_locks() const noexcept {
+        return system.GetBodyLockInterfaceNoLock();
+    }
+    [[nodiscard]] JPH::BodyID jolt_id(BodyId body) const noexcept { return bodies[body].id; }
 
     explicit WorldImpl(const WorldDesc& desc);
 };

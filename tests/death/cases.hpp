@@ -13,5 +13,7 @@ void assert_failure();
 void step_not_positive();
 void gravity_not_finite();
 void layer_not_in_matrix();
+void stale_body_id();
+void impulse_on_static_body();
 
 } // namespace bytee::tests::death

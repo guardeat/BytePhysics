@@ -23,3 +23,16 @@ void bytee::tests::death::layer_not_in_matrix() {
     const physics::CollisionMatrix layers;
     static_cast<void>(layers.collides(physics::Layer{}, physics::Layer{5}));
 }
+
+void bytee::tests::death::stale_body_id() {
+    physics::World world = *physics::World::create();
+    const physics::BodyId body = *world.create_body({});
+    world.destroy_body(body);
+    static_cast<void>(world.transform(body));
+}
+
+void bytee::tests::death::impulse_on_static_body() {
+    physics::World world = *physics::World::create();
+    const physics::BodyId wall = *world.create_body({.motion = physics::MotionType::Static});
+    world.add_impulse(wall, {1.0f, 0.0f, 0.0f});
+}

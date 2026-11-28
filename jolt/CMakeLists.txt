@@ -3,8 +3,10 @@
 bytee_physics_fetch_jolt()
 
 add_library(bytee_physics_jolt STATIC
+    bodies.cpp
     layer_filters.cpp
     registry.cpp
+    shapes.cpp
     world.cpp
 )
 add_library(bytee::physics_jolt ALIAS bytee_physics_jolt)

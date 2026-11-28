@@ -18,18 +18,21 @@ endfunction()
 
 # The API on its own: errors, the assert macro, ids, layers.
 bytee_physics_add_test_executable(bytee_physics_api_tests
-    SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp test_ids.cpp test_layers.cpp
+    SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp test_ids.cpp test_layers.cpp test_shapes.cpp
+            test_slot_map.cpp
     LIBRARIES bytee::physics
 )
 
 # Contract tests: behaviour every implementation must have, compiled once per implementation.
 set(bytee_physics_contract_tests
     contract/test_world.cpp
+    contract/test_bodies.cpp
 )
 
 if(BYTEE_PHYSICS_BUILD_JOLT)
     bytee_physics_add_test_executable(bytee_physics_jolt_tests
         SOURCES ${bytee_physics_contract_tests}
+                jolt/test_bodies_simulated.cpp
         LIBRARIES bytee::physics_jolt
     )
 endif()
@@ -63,4 +66,6 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON" OR (BYTEE_PHYSICS_ASSERTS STREQUAL "AUTO"
     bytee_physics_add_death_case(step_not_positive "condition: seconds > 0.0f.*message:   step of 0 s: must be positive")
     bytee_physics_add_death_case(gravity_not_finite "message:   gravity [(]0, inf, 0[)] is not finite")
     bytee_physics_add_death_case(layer_not_in_matrix "message:   layers 0 and 5: the matrix has 1 layers")
+    bytee_physics_add_death_case(stale_body_id "message:   id [(]index 0, generation 1[)] is stale or not from this world")
+    bytee_physics_add_death_case(impulse_on_static_body "message:   add_impulse: the body is not dynamic")
 endif()

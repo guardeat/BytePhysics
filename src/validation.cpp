@@ -1,5 +1,7 @@
 #include <bytee/physics/detail/validation.hpp>
 
+#include <variant>
+
 namespace bytee::physics::detail {
 
 Result<void> validate(const WorldDesc& desc) {
@@ -18,6 +20,93 @@ Result<void> validate(const WorldDesc& desc) {
                           World::k_max_threads);
     }
     return {};
+}
+
+namespace {
+
+bool is_positive(float value) noexcept {
+    return value > 0.0f && std::isfinite(value);
+}
+
+struct ShapeRules {
+    Result<void> operator()(const Sphere& sphere) const {
+        if (!is_positive(sphere.radius)) {
+            return make_error(ErrorCode::InvalidArgument, "sphere radius {} is not positive", sphere.radius);
+        }
+        return {};
+    }
+    Result<void> operator()(const Box& box) const {
+        const math::Vec3 h = box.half_extents;
+        if (!is_positive(h.x) || !is_positive(h.y) || !is_positive(h.z)) {
+            return make_error(ErrorCode::InvalidArgument, "box half extents ({}, {}, {}) are not positive", h.x, h.y,
+                              h.z);
+        }
+        return {};
+    }
+    Result<void> operator()(const Capsule& capsule) const {
+        if (!is_positive(capsule.radius) || !is_positive(capsule.half_height)) {
+            return make_error(ErrorCode::InvalidArgument, "capsule radius {} and half height {} are not positive",
+                              capsule.radius, capsule.half_height);
+        }
+        return {};
+    }
+};
+
+Result<void> validate_motion(const BodyDesc& desc) {
+    if (desc.motion == MotionType::Static &&
+        (desc.linear_velocity != math::Vec3{} || desc.angular_velocity != math::Vec3{})) {
+        return make_error(ErrorCode::InvalidArgument, "a static body cannot have a velocity");
+    }
+    if (!is_finite(desc.linear_velocity) || !is_finite(desc.angular_velocity)) {
+        return make_error(ErrorCode::InvalidArgument, "velocities are not finite");
+    }
+    if (desc.mass && !is_positive(*desc.mass)) {
+        return make_error(ErrorCode::InvalidArgument, "mass {} is not positive", *desc.mass);
+    }
+    if (!is_positive(desc.density)) {
+        return make_error(ErrorCode::InvalidArgument, "density {} is not positive", desc.density);
+    }
+    if (!(desc.linear_damping >= 0.0f) || !(desc.angular_damping >= 0.0f) || !std::isfinite(desc.gravity_scale)) {
+        return make_error(ErrorCode::InvalidArgument,
+                          "damping (linear {}, angular {}) must be ≥ 0 and the gravity scale {} finite",
+                          desc.linear_damping, desc.angular_damping, desc.gravity_scale);
+    }
+    return {};
+}
+
+} // namespace
+
+Result<void> validate(const Shape& shape) {
+    return std::visit(ShapeRules{}, shape);
+}
+
+Result<void> validate(const BodyDesc& desc, const CollisionMatrix& layers) {
+    if (Result<void> shape = validate(desc.shape); !shape) {
+        return shape;
+    }
+    if (!is_valid_transform(desc.transform)) {
+        return make_error(ErrorCode::InvalidArgument,
+                          "transform ({}, {}, {}) is not finite with a unit rotation and unit scale",
+                          desc.transform.translation.x, desc.transform.translation.y, desc.transform.translation.z);
+    }
+    if (!layers.contains(desc.layer)) {
+        return make_error(ErrorCode::InvalidArgument, "layer {}: the world has {} layers", desc.layer.index(),
+                          layers.size());
+    }
+    if (Result<void> motion = validate_motion(desc); !motion) {
+        return motion;
+    }
+    const Material& material = desc.material;
+    if (!(material.friction >= 0.0f) || !std::isfinite(material.friction) || !(material.restitution >= 0.0f) ||
+        !(material.restitution <= 1.0f)) {
+        return make_error(ErrorCode::InvalidArgument, "friction {} must be ≥ 0 and restitution {} in [0, 1]",
+                          material.friction, material.restitution);
+    }
+    return {};
+}
+
+float body_mass(const BodyDesc& desc) noexcept {
+    return desc.mass.value_or(desc.density * volume(desc.shape));
 }
 
 } // namespace bytee::physics::detail

@@ -10,8 +10,11 @@
 //
 // A world is used by one thread at a time; its step may use worker threads internally (WorldDesc::threads).
 
+#include <bytee/math/transform.hpp>
 #include <bytee/math/vec.hpp>
+#include <bytee/physics/body.hpp>
 #include <bytee/physics/error.hpp>
+#include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
 
 #include <cstdint>
@@ -55,12 +58,55 @@ public:
     World& operator=(const World&) = delete;
     ~World();
 
-    // Advances the simulation by `seconds` (> 0, asserted).
+    // Advances the simulation by `seconds` (> 0, asserted). Running out of a capacity during the step (body pairs,
+    // contact constraints) is a configuration error: asserted, and some contacts are dropped.
     void step(float seconds);
 
     [[nodiscard]] math::Vec3 gravity() const noexcept;
     void set_gravity(math::Vec3 gravity) noexcept;
     [[nodiscard]] const CollisionMatrix& layers() const noexcept;
+
+    // Bodies (body.hpp). Every function taking a BodyId asserts that it names a living body of this world.
+    //
+    // ErrorCode::InvalidArgument for an impossible description (a non-positive size, mass or density, a non-unit
+    // rotation, a layer not in the matrix, a moving static body); ErrorCode::CapacityExceeded when the world holds
+    // WorldCapacity::bodies bodies.
+    [[nodiscard]] Result<BodyId> create_body(const BodyDesc& desc);
+    void destroy_body(BodyId body) noexcept;
+    [[nodiscard]] bool contains(BodyId body) const noexcept; // false once destroyed
+    [[nodiscard]] std::uint32_t body_count() const noexcept;
+
+    [[nodiscard]] math::Transform transform(BodyId body) const noexcept;
+    // Teleports the body (unit scale; velocities unchanged). Kinematic bodies are moved with move_kinematic instead.
+    void set_transform(BodyId body, const math::Transform& transform) noexcept;
+    // Kinematic bodies only: sets the velocities that bring the body to `target` in `seconds` (> 0), normally the
+    // next step's length, so it pushes what it moves through.
+    void move_kinematic(BodyId body, const math::Transform& target, float seconds) noexcept;
+
+    // Velocities in world space: m/s and rad/s. Setting them: moving (kinematic, dynamic) bodies only.
+    [[nodiscard]] math::Vec3 linear_velocity(BodyId body) const noexcept;
+    [[nodiscard]] math::Vec3 angular_velocity(BodyId body) const noexcept;
+    void set_linear_velocity(BodyId body, math::Vec3 velocity) noexcept;
+    void set_angular_velocity(BodyId body, math::Vec3 velocity) noexcept;
+
+    // Dynamic bodies only. A force (N) acts during the next step; an impulse (N·s) changes the velocity at once, at
+    // the center of mass or at a world-space point (which also spins the body).
+    void add_force(BodyId body, math::Vec3 force) noexcept;
+    void add_impulse(BodyId body, math::Vec3 impulse) noexcept;
+    void add_impulse(BodyId body, math::Vec3 impulse, math::Vec3 point) noexcept;
+    void add_angular_impulse(BodyId body, math::Vec3 impulse) noexcept; // N·m·s
+
+    [[nodiscard]] MotionType motion_type(BodyId body) const noexcept;
+    [[nodiscard]] Layer layer(BodyId body) const noexcept;
+    [[nodiscard]] float mass(BodyId body) const noexcept; // kg; dynamic bodies only
+
+    // A moving body at rest falls asleep (unless BodyDesc::allow_sleeping is false); touching or moving it wakes it.
+    // Static bodies are never asleep; waking them does nothing.
+    [[nodiscard]] bool is_asleep(BodyId body) const noexcept;
+    void wake(BodyId body) noexcept;
+
+    [[nodiscard]] std::uint64_t user_data(BodyId body) const noexcept;
+    void set_user_data(BodyId body, std::uint64_t user_data) noexcept;
 
     // For implementations (WorldImpl is incomplete everywhere else).
     [[nodiscard]] detail::WorldImpl& impl() noexcept { return *impl_; }

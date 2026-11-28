@@ -25,6 +25,12 @@ World::~World() = default;
 
 void World::step(float seconds) {
     detail::assert_step(seconds);
+    // Nothing is simulated: kinematic bodies arrive where they were sent, everything else stays as it was told.
+    impl_->bodies.for_each([](detail::FakeBody& body) {
+        if (body.kinematic_target) {
+            body.transform = *std::exchange(body.kinematic_target, std::nullopt);
+        }
+    });
 }
 
 math::Vec3 World::gravity() const noexcept {

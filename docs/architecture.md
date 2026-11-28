@@ -116,9 +116,13 @@ const math::Transform where = world->transform(ball);
 - Shapes v1: `Sphere`, `Box` (half extents), `Capsule` (radius, half height along local Y, or two end points);
   later: convex hulls, triangle meshes (static only), compounds.
 - Motion types: static, kinematic (`move_kinematic(id, target, seconds)` sets the velocity that reaches the target in
-  one step), dynamic. Mass is given (kg; inertia from the shape) or derived from a density.
-- Per body: transform, linear / angular velocity (get, set), impulses (at the center of mass or at a point), damping,
-  material, sleeping (`is_asleep`, `wake`), user data (`std::uint64_t`), destroy.
+  one step), dynamic. Mass is given (`std::optional<float> mass`, kg; inertia from the shape) or, when none,
+  `density` × the shape's volume (computed once, in the API).
+- Per body: transform (get, `set_transform` teleports), linear / angular velocity (get, set), forces, impulses (at the
+  center of mass or at a point), angular impulses, damping, gravity scale, material, continuous collision for fast
+  bodies, sleeping (`is_asleep`, `wake`), user data (`std::uint64_t`), destroy.
+- Ids come from `detail::SlotMap` (fixed capacity, a generation per slot), shared by every implementation. Jolt
+  bodies carry their `BodyId` as Jolt user data, so contacts and queries map back to ids without a lookup.
 - `create_body` returns `ErrorCode::CapacityExceeded` when the world is full and `ErrorCode::InvalidArgument` for
   impossible descriptions (non-positive mass or size, a non-unit rotation).
 
