@@ -27,8 +27,11 @@ Result<BodyId> World::create_body(const BodyDesc& desc) {
     if (Result<void> valid = detail::validate(desc, impl.core.layers); !valid) {
         return std::unexpected{std::move(valid.error())};
     }
-    const std::optional<BodyId> body =
-        impl.core.bodies.insert({.motion = desc.motion, .layer = desc.layer, .user_data = desc.user_data});
+    const std::optional<BodyId> body = impl.core.bodies.insert({.motion = desc.motion,
+                                                                .layer = desc.layer,
+                                                                .shape = desc.shape,
+                                                                .material = desc.material,
+                                                                .user_data = desc.user_data});
     if (!body || !detail::engine::create_body(impl, *body, desc)) {
         if (body) {
             impl.core.bodies.erase(*body);
@@ -44,7 +47,7 @@ void World::destroy_body(BodyId body) noexcept {
     [[maybe_unused]] const auto& record = impl.core.bodies[body];
     BYTEE_PHYSICS_ASSERT(record.constraints == 0, "destroy_body: {} constraints still hold the body",
                          record.constraints);
-    BYTEE_PHYSICS_ASSERT(!record.part, "destroy_body: the body is an articulation part");
+    BYTEE_PHYSICS_ASSERT(!record.is_owned(), "destroy_body: the body is an articulation part or a character's");
     detail::engine::destroy_body(impl, body);
     impl.core.bodies.erase(body);
 }
@@ -147,6 +150,54 @@ std::uint64_t World::user_data(BodyId body) const noexcept {
 
 void World::set_user_data(BodyId body, std::uint64_t user_data) noexcept {
     impl_->core.bodies[body].user_data = user_data;
+}
+
+const Shape& World::shape(BodyId body) const noexcept {
+    return impl_->core.bodies[body].shape;
+}
+
+const math::Transform& World::shape_offset(BodyId body) const noexcept {
+    return impl_->core.bodies[body].shape_offset;
+}
+
+Material World::material(BodyId body) const noexcept {
+    return impl_->core.bodies[body].material;
+}
+
+std::uint32_t World::list_bodies(std::span<BodyId> bodies) const noexcept {
+    std::uint32_t count = 0;
+    impl_->core.bodies.for_each_key([&](BodyId body) {
+        if (count < bodies.size()) {
+            bodies[count++] = body;
+        }
+    });
+    return count;
+}
+
+void World::set_motion_type(BodyId body, MotionType motion) noexcept {
+    auto& record = impl_->core.bodies[body];
+    BYTEE_PHYSICS_ASSERT(record.motion != MotionType::Static && motion != MotionType::Static && !record.is_owned(),
+                         "set_motion_type: only between kinematic and dynamic, never for parts or character bodies");
+    if (record.motion == motion) {
+        return;
+    }
+    record.motion = motion;
+    detail::engine::set_motion_type(*impl_, body, motion);
+}
+
+void World::set_layer(BodyId body, Layer layer) noexcept {
+    auto& record = impl_->core.bodies[body];
+    BYTEE_PHYSICS_ASSERT(impl_->core.layers.contains(layer), "set_layer: layer {}: the world has {} layers",
+                         layer.index(), impl_->core.layers.size());
+    record.layer = layer;
+    detail::engine::set_layer(*impl_, body, layer);
+}
+
+void World::set_material(BodyId body, const Material& material) noexcept {
+    auto& record = impl_->core.bodies[body];
+    detail::assert_material(material);
+    record.material = material;
+    detail::engine::set_material(*impl_, body, material);
 }
 
 } // namespace bytee::physics

@@ -10,6 +10,7 @@
 #include <bytee/physics/detail/slot_map.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
+#include <bytee/physics/shapes.hpp>
 #include <bytee/physics/world.hpp>
 
 #include <concepts>
@@ -24,10 +25,17 @@ template <class Data_>
 struct BodyRecord {
     MotionType motion = MotionType::Dynamic;
     Layer layer;
+    Shape shape;
+    math::Transform shape_offset; // identity, except for articulation parts
+    Material material;
     std::uint64_t user_data = 0;
-    std::uint32_t constraints = 0; // constraints holding the body (it cannot be destroyed while any do)
-    std::optional<PartRef> part;   // the articulation part the body is, if any
+    std::uint32_t constraints = 0;        // constraints holding the body (it cannot be destroyed while any do)
+    std::optional<PartRef> part;          // the articulation part the body is, if any
+    std::optional<CharacterId> character; // the character the body is the capsule of, if any
     Data_ engine;
+
+    // Articulation parts and character bodies belong to what made them: only it changes their motion or ends them.
+    [[nodiscard]] bool is_owned() const noexcept { return part.has_value() || character.has_value(); }
 };
 
 template <class Data_>
@@ -47,6 +55,7 @@ struct ArticulationRecord {
 template <class Data_>
 struct CharacterRecord {
     Layer layer;
+    BodyId body; // its kinematic capsule body, which queries and contacts see
     Data_ engine;
 };
 

@@ -50,7 +50,7 @@ std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept {
 
 bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc) {
     impl.body(body) = {.transform = desc.transform,
-                       .mass = desc.motion == MotionType::Dynamic ? body_mass(desc) : 0.0f,
+                       .mass = desc.motion != MotionType::Static ? body_mass(desc) : 0.0f,
                        .linear_velocity = desc.linear_velocity,
                        .angular_velocity = desc.angular_velocity};
     return true;
@@ -111,6 +111,10 @@ bool is_active(const WorldImpl& impl, BodyId body) noexcept {
 void wake(WorldImpl& impl, BodyId body) noexcept {
     impl.body(body).asleep = false;
 }
+
+void set_motion_type(WorldImpl&, BodyId, MotionType) noexcept {} // the record holds it
+void set_layer(WorldImpl&, BodyId, Layer) noexcept {}
+void set_material(WorldImpl&, BodyId, const Material&) noexcept {}
 
 void create_constraint(WorldImpl& impl, ConstraintId constraint, const ConstraintDesc& desc) {
     impl.core.constraints[constraint].engine.joint = desc.joint;

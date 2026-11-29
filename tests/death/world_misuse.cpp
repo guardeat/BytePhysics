@@ -77,3 +77,15 @@ void bytee::tests::death::stale_character_id() {
     world.destroy_character(player);
     world.move_character(player, {}, 0.1f);
 }
+
+void bytee::tests::death::static_to_dynamic() {
+    physics::World world = *physics::World::create();
+    const physics::BodyId wall = *world.create_body({.motion = physics::MotionType::Static});
+    world.set_motion_type(wall, physics::MotionType::Dynamic);
+}
+
+void bytee::tests::death::destroy_character_body() {
+    physics::World world = *physics::World::create();
+    const physics::CharacterId player = *world.create_character({});
+    world.destroy_body(world.character_body(player));
+}

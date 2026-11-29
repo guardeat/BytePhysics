@@ -28,6 +28,8 @@ constexpr std::array k_cases{
     DeathCase{"drive_span_size", death::drive_span_size},
     DeathCase{"destroy_part_body", death::destroy_part_body},
     DeathCase{"stale_character_id", death::stale_character_id},
+    DeathCase{"static_to_dynamic", death::static_to_dynamic},
+    DeathCase{"destroy_character_body", death::destroy_character_body},
 };
 
 } // namespace

@@ -37,6 +37,7 @@ struct FakeCharacter {
     math::Vec3 position;
     math::Quat rotation;
     math::Vec3 velocity;
+    math::Vec3 center; // the capsule's center above the feet, where its body sits
     std::optional<Ground> ground;
 };
 

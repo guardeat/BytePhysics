@@ -134,6 +134,11 @@ const math::Transform where = world->transform(ball);
 - Per body: transform (get, `set_transform` teleports), linear / angular velocity (get, set), forces, impulses (at the
   center of mass or at a point), angular impulses, damping, gravity scale, material, continuous collision for fast
   bodies, sleeping (`is_asleep`, `wake`), user data (`std::uint64_t`), destroy.
+- Introspection (drawing, debugging): `shape`, `shape_offset` (articulation parts), `material`, `list_bodies` (into a
+  span of `body_count()`).
+- Runtime changes: `set_motion_type` between kinematic and dynamic (an animated body going limp and back; moving
+  bodies get mass properties at creation so they can switch), `set_layer`, `set_material`. Static bodies stay static;
+  articulation parts and character bodies belong to what made them (asserted).
 - Ids come from `detail::SlotMap` (fixed capacity, a generation per slot), shared by every implementation. Jolt
   bodies carry their `BodyId` as Jolt user data, so contacts and queries map back to ids without a lookup.
 - `create_body` returns `ErrorCode::CapacityExceeded` when the world is full and `ErrorCode::InvalidArgument` for
@@ -236,7 +241,9 @@ const physics::CharacterState state = world->character(player); // position, vel
   the controller says where it can. Horizontal motion follows the desired velocity; gravity pulls it; a positive
   desired y is a jump, taken only from walkable ground. It pushes dynamic bodies (`mass`, `max_push_force`), rides
   moving platforms and collides with other characters.
-- Characters are not bodies: queries and contact events do not see them (v1).
+- Each character has a kinematic capsule body (`character_body`, Jolt's inner body, its transform the capsule's
+  center): queries hit it, contact events name it, dynamic bodies land on it. It moves with the character and ends
+  with it.
 - Animation drives the visible body (a physical character's articulation follows the controller's position);
   the controller decides where the character is.
 

@@ -29,9 +29,13 @@ Result<ArticulationId> World::create_articulation(const ArticulationDesc& desc) 
     std::vector<BodyId>& bodies = impl.core.articulations[*articulation].parts;
     bodies.reserve(parts);
     for (std::size_t i = 0; i < parts; ++i) {
+        const PartDesc& part = desc.parts[i];
         bodies.push_back(*impl.core.bodies.insert(
             {.motion = MotionType::Dynamic,
              .layer = desc.layer,
+             .shape = part.shape,
+             .shape_offset = part.shape_offset,
+             .material = desc.material,
              .part = PartRef{.articulation = *articulation, .part = static_cast<std::uint32_t>(i)}}));
     }
     if (!detail::engine::create_articulation(impl, *articulation, desc)) {

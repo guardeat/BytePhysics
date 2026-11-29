@@ -33,7 +33,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   Jolt's bounded broad-phase allocation accepted as the one documented exception.
 - [x] **Step 11 — Fixed-timestep stepper.** `FixedStepper`: an accumulator stepping in fixed steps with a cap on catch-up
   steps per frame and the leftover fraction for interpolation (what ByteAnimation's `JoltWorld::step` did).
-- [ ] **Step 12 — Introspection and runtime changes.** `shape(id)`, iterating bodies; changing a body's motion type
+- [x] **Step 12 — Introspection and runtime changes.** `shape(id)`, iterating bodies; changing a body's motion type
   (animated ↔ simulated), layer and material; characters given an inner body so queries and contacts see them.
 - [ ] **Step 13 — Meshes and convex hulls.** Static triangle meshes and convex hulls, cooked once into world-owned
   shape resources shared by many bodies.

@@ -27,6 +27,9 @@ JPH::Ref<JPH::CharacterVirtualSettings> character_settings(const CharacterDesc& 
     settings->mMaxSlopeAngle = desc.max_slope;
     settings->mMass = desc.mass;
     settings->mMaxStrength = desc.max_push_force;
+    // The inner body: a kinematic capsule following the character, so queries and contact events see it.
+    settings->mInnerBodyShape = settings->mShape;
+    settings->mInnerBodyLayer = object_layer(desc.layer, true);
     return settings;
 }
 
@@ -47,9 +50,11 @@ struct CharacterFilters {
 namespace engine {
 
 void create_character(WorldImpl& impl, CharacterId character, const CharacterDesc& desc) {
-    JoltCharacter& jolt = impl.core.characters[character].engine;
+    auto& record = impl.core.characters[character];
+    JoltCharacter& jolt = record.engine;
     jolt.character = new JPH::CharacterVirtual(character_settings(desc), to_jolt(desc.position), to_jolt(desc.rotation),
-                                               0, &impl.system);
+                                               pack(record.body), &impl.system);
+    impl.core.bodies[record.body].engine.id = jolt.character->GetInnerBodyID();
     jolt.character->SetCharacterVsCharacterCollision(&impl.character_collision);
     impl.character_collision.Add(jolt.character);
     jolt.step_height = desc.step_height;

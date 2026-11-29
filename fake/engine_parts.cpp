@@ -51,8 +51,24 @@ void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDri
     std::ranges::copy(parts, impl.core.articulations[articulation].engine.drives.begin());
 }
 
+namespace {
+
+// A character's body sits at its capsule's center.
+void place_body(WorldImpl& impl, CharacterId character) noexcept {
+    const auto& record = impl.core.characters[character];
+    impl.body(record.body).transform = {.translation = record.engine.position + record.engine.center,
+                                        .rotation = record.engine.rotation};
+}
+
+} // namespace
+
 void create_character(WorldImpl& impl, CharacterId character, const CharacterDesc& desc) {
-    impl.core.characters[character].engine = {.position = desc.position, .rotation = desc.rotation};
+    impl.core.characters[character].engine = {
+        .position = desc.position,
+        .rotation = desc.rotation,
+        .center = {0.0f, desc.capsule.half_height + desc.capsule.radius, 0.0f},
+    };
+    place_body(impl, character);
 }
 
 void destroy_character(WorldImpl&, CharacterId) noexcept {}
@@ -61,6 +77,7 @@ void move_character(WorldImpl& impl, CharacterId character, math::Vec3 desired_v
     FakeCharacter& fake = impl.core.characters[character].engine;
     fake.velocity = desired_velocity;
     fake.position += desired_velocity * seconds;
+    place_body(impl, character);
 }
 
 CharacterState character(const WorldImpl& impl, CharacterId character) noexcept {
@@ -74,6 +91,7 @@ void set_character_transform(WorldImpl& impl, CharacterId character, math::Vec3 
     fake.position = position;
     fake.rotation = rotation;
     fake.velocity = {};
+    place_body(impl, character);
 }
 
 std::optional<Hit> raycast(const WorldImpl& impl, math::Vec3, math::Vec3, float max_distance,

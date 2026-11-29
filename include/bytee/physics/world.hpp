@@ -128,6 +128,21 @@ public:
     [[nodiscard]] std::uint64_t user_data(BodyId body) const noexcept;
     void set_user_data(BodyId body, std::uint64_t user_data) noexcept;
 
+    // What a body is made of, for drawing and debugging. The shape sits at shape_offset in the body's frame (identity
+    // except for articulation parts, PartDesc::shape_offset).
+    [[nodiscard]] const Shape& shape(BodyId body) const noexcept;
+    [[nodiscard]] const math::Transform& shape_offset(BodyId body) const noexcept;
+    [[nodiscard]] Material material(BodyId body) const noexcept;
+    // Writes the ids of living bodies (articulation parts and character bodies included) into `bodies`, in no
+    // particular order, up to its size; returns how many were written. A span of body_count() holds them all.
+    std::uint32_t list_bodies(std::span<BodyId> bodies) const noexcept;
+
+    // Runtime changes. Motion types change between kinematic and dynamic only (an animated body going limp and
+    // back); static bodies stay static, and articulation parts and character bodies keep theirs (asserted).
+    void set_motion_type(BodyId body, MotionType motion) noexcept;
+    void set_layer(BodyId body, Layer layer) noexcept; // a layer of the world's matrix (asserted)
+    void set_material(BodyId body, const Material& material) noexcept;
+
     // Constraints (constraint.hpp). Every function taking a ConstraintId asserts that it names a living constraint
     // of the kind it works on.
     //
@@ -180,8 +195,8 @@ public:
     // Characters (character.hpp). Every function taking a CharacterId asserts that it names a living character.
     //
     // ErrorCode::InvalidArgument for an impossible description; ErrorCode::CapacityExceeded when the world holds
-    // WorldCapacity::characters characters. Characters collide with bodies and with each other, but are not bodies:
-    // queries and contact events do not see them.
+    // WorldCapacity::characters characters or has no room for the character's body. Characters collide with bodies
+    // and with each other; queries and contact events see them through their body (character_body).
     [[nodiscard]] Result<CharacterId> create_character(const CharacterDesc& desc);
     void destroy_character(CharacterId character) noexcept;
     [[nodiscard]] bool contains(CharacterId character) const noexcept; // false once destroyed
@@ -193,6 +208,9 @@ public:
     [[nodiscard]] CharacterState character(CharacterId character) const noexcept;
     // Teleports the character (feet position, facing about +Y) and stops it.
     void set_character_transform(CharacterId character, math::Vec3 position, math::Quat rotation) noexcept;
+    // The character's kinematic capsule body: what queries hit and contact events name (its transform is the
+    // capsule's center). It moves with the character and ends with it.
+    [[nodiscard]] BodyId character_body(CharacterId character) const noexcept;
 
     // Queries (query.hpp): they never change the world. Directions are unit length and distances positive
     // (asserted); spans are filled from the front.

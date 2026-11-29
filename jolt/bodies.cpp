@@ -37,7 +37,7 @@ JPH::BodyCreationSettings creation_settings(const BodyDesc& desc, BodyId id) {
     settings.mMotionQuality = desc.continuous ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
     settings.mAllowSleeping = desc.allow_sleeping;
     settings.mUserData = pack(id);
-    if (desc.motion == MotionType::Dynamic) {
+    if (moving) { // kinematic bodies too: they may become dynamic (set_motion_type)
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         settings.mMassPropertiesOverride.mMass = body_mass(desc);
     }
@@ -129,6 +129,21 @@ bool is_active(const WorldImpl& impl, BodyId body) noexcept {
 
 void wake(WorldImpl& impl, BodyId body) noexcept {
     impl.body_interface().ActivateBody(impl.jolt_id(body));
+}
+
+void set_motion_type(WorldImpl& impl, BodyId body, MotionType motion) noexcept {
+    impl.body_interface().SetMotionType(impl.jolt_id(body), to_jolt(motion), JPH::EActivation::Activate);
+}
+
+void set_layer(WorldImpl& impl, BodyId body, Layer layer) noexcept {
+    const bool moving = impl.core.bodies[body].motion != MotionType::Static;
+    impl.body_interface().SetObjectLayer(impl.jolt_id(body), object_layer(layer, moving));
+}
+
+void set_material(WorldImpl& impl, BodyId body, const Material& material) noexcept {
+    const JPH::BodyID id = impl.jolt_id(body);
+    impl.body_interface().SetFriction(id, material.friction);
+    impl.body_interface().SetRestitution(id, material.restitution);
 }
 
 } // namespace engine

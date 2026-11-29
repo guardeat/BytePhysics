@@ -87,6 +87,16 @@ public:
         }
     }
 
+    // Calls `function(key)` for every living value, in slot order.
+    template <std::invocable<Key> Function_>
+    void for_each_key(Function_&& function) const {
+        for (std::uint32_t index = 0; index < slots_.size(); ++index) {
+            if (slots_[index].value) {
+                function(Key{index, slots_[index].generation});
+            }
+        }
+    }
+
     [[nodiscard]] std::uint32_t size() const noexcept { return size_; }
     [[nodiscard]] std::uint32_t capacity() const noexcept { return static_cast<std::uint32_t>(slots_.size()); }
 

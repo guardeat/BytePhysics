@@ -46,6 +46,10 @@ void add_angular_impulse(WorldImpl& impl, BodyId body, math::Vec3 impulse) noexc
 [[nodiscard]] float mass(const WorldImpl& impl, BodyId body) noexcept;
 [[nodiscard]] bool is_active(const WorldImpl& impl, BodyId body) noexcept; // moving bodies: awake
 void wake(WorldImpl& impl, BodyId body) noexcept;
+// Runtime changes; the record already holds the new value.
+void set_motion_type(WorldImpl& impl, BodyId body, MotionType motion) noexcept;
+void set_layer(WorldImpl& impl, BodyId body, Layer layer) noexcept;
+void set_material(WorldImpl& impl, BodyId body, const Material& material) noexcept;
 
 // Constraints (the bodies' constraint counts are kept by the front-end).
 void create_constraint(WorldImpl& impl, ConstraintId constraint, const ConstraintDesc& desc);
@@ -64,7 +68,7 @@ void set_translation_target(WorldImpl& impl, ConstraintId constraint, math::Vec3
 void destroy_articulation(WorldImpl& impl, ArticulationId articulation) noexcept;
 void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDrive> parts) noexcept;
 
-// Characters.
+// Characters. create_character: the character's record and its body's record exist (CharacterRecord::body).
 void create_character(WorldImpl& impl, CharacterId character, const CharacterDesc& desc);
 void destroy_character(WorldImpl& impl, CharacterId character) noexcept;
 void move_character(WorldImpl& impl, CharacterId character, math::Vec3 desired_velocity, float seconds) noexcept;

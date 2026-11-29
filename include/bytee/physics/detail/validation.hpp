@@ -70,6 +70,10 @@ void assert_joint([[maybe_unused]] std::size_t kind, [[maybe_unused]] std::strin
                          function);
 }
 
+inline void assert_material([[maybe_unused]] const Material& material) noexcept {
+    BYTEE_PHYSICS_ASSERT(validate(material).has_value(), "material: {}", validate(material).error().message);
+}
+
 inline void assert_motor([[maybe_unused]] const Motor& motor) noexcept {
     BYTEE_PHYSICS_ASSERT(validate(motor).has_value(), "motor: {}", validate(motor).error().message);
 }
