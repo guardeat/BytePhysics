@@ -38,6 +38,9 @@ void set_ground(World& world, CharacterId character, std::optional<Ground> groun
 
 // The last drive an articulation was given (zero-strength drives before the first).
 [[nodiscard]] std::span<const PartDrive> last_drive(const World& world, ArticulationId articulation);
+// How many drives and teleports an articulation has been given.
+[[nodiscard]] std::uint32_t drive_count(const World& world, ArticulationId articulation);
+[[nodiscard]] std::uint32_t teleport_count(const World& world, ArticulationId articulation);
 [[nodiscard]] std::uint64_t step_count(const World& world);
 [[nodiscard]] double simulated_seconds(const World& world);
 

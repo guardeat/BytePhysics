@@ -106,12 +106,10 @@ void World::read(ArticulationId articulation, std::span<math::Transform> parts) 
 void World::teleport(ArticulationId articulation, std::span<const math::Transform> parts) noexcept {
     const std::vector<BodyId>& bodies = impl_->core.articulations[articulation].parts;
     detail::assert_part_span(parts.size(), bodies.size(), "teleport");
-    for (std::size_t i = 0; i < parts.size(); ++i) {
-        detail::assert_transform(parts[i]);
-        detail::engine::set_transform(*impl_, bodies[i], parts[i]);
-        detail::engine::set_linear_velocity(*impl_, bodies[i], {});
-        detail::engine::set_angular_velocity(*impl_, bodies[i], {});
+    for (const math::Transform& part : parts) {
+        detail::assert_transform(part);
     }
+    detail::engine::teleport(*impl_, articulation, parts);
 }
 
 float World::max_speed(ArticulationId articulation) const noexcept {

@@ -280,7 +280,8 @@ const physics::CharacterState state = world->character(player); // position, vel
   (`tests/allocation/`: operator new replaced, Jolt's allocation hooks counted) for per-frame calls on both
   implementations.
 - The fake is scripted through `<bytee/physics/fake.hpp>` (`bytee::physics_fake` only): ray / shape-cast hits,
-  overlaps, contact events for the next step, sleep, character ground; it records drives and steps. Scripted answers
+  overlaps, contact events and ends for the next step, sleep, character ground; it records each articulation's last
+  drive and counts drives, teleports and steps. Scripted answers
   are filtered like real ones (distance, destroyed bodies, `QueryFilter`).
 - Benchmarks (`bytee_physics_benchmarks [--quick]`, run quick in ctest): stepping N bodies (1 and 4 threads),
   articulation drive + read and whole frames per character, each query kind, contact collection per event.

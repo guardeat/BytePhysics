@@ -49,7 +49,20 @@ bool create_articulation(WorldImpl& impl, ArticulationId articulation, const Art
 void destroy_articulation(WorldImpl&, ArticulationId) noexcept {}
 
 void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDrive> parts) noexcept {
-    std::ranges::copy(parts, impl.core.articulations[articulation].engine.drives.begin());
+    FakeArticulation& fake = impl.core.articulations[articulation].engine;
+    std::ranges::copy(parts, fake.drives.begin());
+    ++fake.drive_count;
+}
+
+void teleport(WorldImpl& impl, ArticulationId articulation, std::span<const math::Transform> parts) noexcept {
+    auto& record = impl.core.articulations[articulation];
+    for (std::size_t i = 0; i < parts.size(); ++i) {
+        FakeBody& body = impl.body(record.parts[i]);
+        body.transform = parts[i];
+        body.linear_velocity = {};
+        body.angular_velocity = {};
+    }
+    ++record.engine.teleport_count;
 }
 
 namespace {

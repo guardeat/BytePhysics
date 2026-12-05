@@ -53,6 +53,14 @@ std::span<const PartDrive> last_drive(const World& world, ArticulationId articul
     return detail::WorldAccess::impl(world).core.articulations[articulation].engine.drives;
 }
 
+std::uint32_t drive_count(const World& world, ArticulationId articulation) {
+    return detail::WorldAccess::impl(world).core.articulations[articulation].engine.drive_count;
+}
+
+std::uint32_t teleport_count(const World& world, ArticulationId articulation) {
+    return detail::WorldAccess::impl(world).core.articulations[articulation].engine.teleport_count;
+}
+
 std::uint64_t step_count(const World& world) {
     return detail::WorldAccess::impl(world).steps;
 }

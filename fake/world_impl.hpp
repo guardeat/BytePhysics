@@ -27,9 +27,11 @@ struct FakeConstraint {
     Joint joint;
 };
 
-// The last drive an articulation was given.
+// What an articulation was told: its last drive, and how many drives and teleports it got.
 struct FakeArticulation {
     std::vector<PartDrive> drives; // one per part, sized at creation
+    std::uint32_t drive_count = 0;
+    std::uint32_t teleport_count = 0;
 };
 
 // A character moves exactly at its desired velocity, through everything, standing on scripted ground.

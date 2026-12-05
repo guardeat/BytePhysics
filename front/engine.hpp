@@ -75,6 +75,8 @@ void set_translation_target(WorldImpl& impl, ConstraintId constraint, math::Vec3
 [[nodiscard]] bool create_articulation(WorldImpl& impl, ArticulationId articulation, const ArticulationDesc& desc);
 void destroy_articulation(WorldImpl& impl, ArticulationId articulation) noexcept;
 void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDrive> parts) noexcept;
+// Places every part (valid world transforms, one per part) and stops all motion.
+void teleport(WorldImpl& impl, ArticulationId articulation, std::span<const math::Transform> parts) noexcept;
 
 // Characters. create_character: the character's record and its body's record exist (CharacterRecord::body).
 void create_character(WorldImpl& impl, CharacterId character, const CharacterDesc& desc);

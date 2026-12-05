@@ -114,6 +114,11 @@ TEST_CASE("Sleep, ground and drives are scripted or recorded") {
     const auto parts = bytee::tests::humanoid_parts();
     const physics::ArticulationId body = *scene.world.create_articulation({.parts = parts});
     CHECK(fake::last_drive(scene.world, body)[0].strength == 0.0f);
+    CHECK(fake::drive_count(scene.world, body) == 0);
     scene.world.drive(body, bytee::tests::hold(parts[0].transform, 0.5f));
     CHECK(fake::last_drive(scene.world, body)[3].strength == 0.5f);
+    CHECK(fake::drive_count(scene.world, body) == 1);
+    std::array<math::Transform, bytee::tests::ragdoll::k_parts> placed{};
+    scene.world.teleport(body, placed);
+    CHECK(fake::teleport_count(scene.world, body) == 1);
 }

@@ -69,4 +69,15 @@ void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDri
     }
 }
 
+void teleport(WorldImpl& impl, ArticulationId articulation, std::span<const math::Transform> parts) noexcept {
+    const auto& record = impl.core.articulations[articulation];
+    JPH::BodyInterface& bodies = impl.body_interface();
+    for (std::size_t i = 0; i < parts.size(); ++i) {
+        const JPH::BodyID id = impl.jolt_id(record.parts[i]);
+        bodies.SetPositionAndRotation(id, to_jolt(parts[i].translation), to_jolt(parts[i].rotation),
+                                      JPH::EActivation::Activate);
+        bodies.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+    }
+}
+
 } // namespace bytee::physics::detail::engine
