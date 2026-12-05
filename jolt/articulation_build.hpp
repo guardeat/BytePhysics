@@ -14,7 +14,7 @@ namespace bytee::physics::detail {
 
 // Jolt's ragdoll settings for a valid description: one part per part, joints from the limits, parent / child pairs
 // never colliding.
-[[nodiscard]] JPH::Ref<JPH::RagdollSettings> make_ragdoll_settings(const ArticulationDesc& desc);
+[[nodiscard]] JPH::Ref<JPH::RagdollSettings> make_ragdoll_settings(const JoltCore& core, const ArticulationDesc& desc);
 
 // The root's anchor: a six-DOF constraint between the fixed world and the root body, every axis free and its motors
 // off, framed at the root's world transform. Added to the system.

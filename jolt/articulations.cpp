@@ -23,7 +23,7 @@ std::vector<JPH::TwoBodyConstraint*> part_joints(JPH::Ragdoll& ragdoll, const JP
 } // namespace
 
 bool create_articulation(WorldImpl& impl, ArticulationId articulation, const ArticulationDesc& desc) {
-    JPH::Ref<JPH::RagdollSettings> settings = make_ragdoll_settings(desc);
+    JPH::Ref<JPH::RagdollSettings> settings = make_ragdoll_settings(impl.core, desc);
     JPH::Ref<JPH::Ragdoll> ragdoll = settings->CreateRagdoll(0, 0, &impl.system);
     if (ragdoll == nullptr) { // Jolt's own body count includes bodies created elsewhere
         return false;

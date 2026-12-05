@@ -30,7 +30,7 @@ include/bytee/physics/
   error.hpp         ErrorCode, Error, Result<T>, make_error
   ids.hpp           Id<Tag_>: BodyId, ConstraintId, ArticulationId, CharacterId (index + generation)
   layers.hpp        Layer, CollisionMatrix
-  shapes.hpp        Sphere, Box, Capsule, Shape (std::variant)
+  shapes.hpp        Sphere, Box, Capsule, ConvexHull, Mesh, Shape (std::variant), MeshDesc, ConvexHullDesc
   body.hpp          MotionType, BodyDesc, Material
   constraint.hpp    Motor, JointLimits, FixedJoint / HingeJoint / SwingTwistJoint / SixDofJoint, ConstraintDesc
   articulation.hpp  PartDesc, PartJoint, ArticulationDesc, PartSprings, PartDrive, PartRef
@@ -126,8 +126,12 @@ const physics::BodyId ball = *world->create_body({
 world->add_impulse(ball, {0.0f, 3.0f, 0.0f});
 const math::Transform where = world->transform(ball);
 ```
-- Shapes v1: `Sphere`, `Box` (half extents), `Capsule` (radius, half height along local Y, or two end points);
-  later: convex hulls, triangle meshes (static only), compounds.
+- Shapes: `Sphere`, `Box` (half extents), `Capsule` (radius, half height along local Y), and two kinds cooked once
+  into world-owned resources shared by id: `ConvexHull{ConvexHullId}` (`create_convex_hull` from points; any body,
+  articulation part or query) and `Mesh{MeshId}` (`create_mesh` from vertices and triangles; static bodies only, never
+  a query shape). A resource cannot be destroyed while bodies use it (counted in its record). `World::volume(shape)`
+  covers every shape (a hull's volume comes from cooking; flat hulls are refused); the fake approximates a hull's
+  volume by its points' bounding box. Later: compounds, heightfields.
 - Motion types: static, kinematic (`move_kinematic(id, target, seconds)` sets the velocity that reaches the target in
   one step), dynamic. Mass is given (`std::optional<float> mass`, kg; inertia from the shape) or, when none,
   `density` × the shape's volume (computed once, in the API).

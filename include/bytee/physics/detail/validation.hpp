@@ -28,8 +28,8 @@ namespace bytee::physics::detail {
 [[nodiscard]] Result<void> validate(const Material& material);
 // Every rule of a body description; `layers` is the world's matrix.
 [[nodiscard]] Result<void> validate(const BodyDesc& desc, const CollisionMatrix& layers);
-// A valid dynamic body's mass (kg): the given one, or density × volume.
-[[nodiscard]] float body_mass(const BodyDesc& desc) noexcept;
+[[nodiscard]] Result<void> validate(const MeshDesc& desc);
+[[nodiscard]] Result<void> validate(const ConvexHullDesc& desc);
 [[nodiscard]] Result<void> validate(const Motor& motor);
 [[nodiscard]] Result<void> validate(const Joint& joint);
 // Every rule of a constraint description, given its bodies' motion types (b: none for the world).
@@ -107,6 +107,7 @@ inline void assert_query(math::Vec3 origin, math::Vec3 direction, float max_dist
 
 inline void assert_query_shape(const Shape& shape) noexcept {
     BYTEE_PHYSICS_ASSERT(validate(shape).has_value(), "query shape: {}", validate(shape).error().message);
+    BYTEE_PHYSICS_ASSERT(!std::holds_alternative<Mesh>(shape), "query shape: a mesh cannot be swept or overlapped");
 }
 
 inline void assert_step(float seconds) noexcept {

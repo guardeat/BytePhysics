@@ -1,4 +1,4 @@
-// shapes.hpp: volumes.
+// shapes.hpp: primitive volumes.
 
 #include <bytee/math/scalar.hpp>
 #include <bytee/physics/shapes.hpp>

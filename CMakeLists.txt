@@ -39,6 +39,7 @@ add_library(bytee_physics STATIC
     src/validation_articulations.cpp
     src/validation_characters.cpp
     src/validation_joints.cpp
+    src/validation_resources.cpp
 )
 add_library(bytee::physics ALIAS bytee_physics)
 target_include_directories(bytee_physics PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
@@ -60,6 +61,7 @@ function(bytee_physics_add_front target)
         "${PROJECT_SOURCE_DIR}/front/characters.cpp"
         "${PROJECT_SOURCE_DIR}/front/constraints.cpp"
         "${PROJECT_SOURCE_DIR}/front/queries.cpp"
+        "${PROJECT_SOURCE_DIR}/front/resources.cpp"
         "${PROJECT_SOURCE_DIR}/front/world.cpp"
     )
     target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/front")

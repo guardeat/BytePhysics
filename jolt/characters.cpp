@@ -18,9 +18,9 @@ namespace {
 
 // The capsule standing on the character's position (its feet). Jolt lifts the shape by its padding and keeps the
 // shape that far from what it touches, so the position itself rests on the ground.
-JPH::Ref<JPH::CharacterVirtualSettings> character_settings(const CharacterDesc& desc) {
+JPH::Ref<JPH::CharacterVirtualSettings> character_settings(const JoltCore& core, const CharacterDesc& desc) {
     JPH::Ref<JPH::CharacterVirtualSettings> settings = new JPH::CharacterVirtualSettings();
-    settings->mShape = make_shape(desc.capsule);
+    settings->mShape = make_shape(core, desc.capsule);
     settings->mShapeOffset = JPH::Vec3{0.0f, desc.capsule.half_height + desc.capsule.radius, 0.0f};
     // Only contacts below the capsule's lower hemisphere center support the character.
     settings->mSupportingVolume = JPH::Plane{JPH::Vec3::sAxisY(), -desc.capsule.radius};
@@ -52,8 +52,8 @@ namespace engine {
 void create_character(WorldImpl& impl, CharacterId character, const CharacterDesc& desc) {
     auto& record = impl.core.characters[character];
     JoltCharacter& jolt = record.engine;
-    jolt.character = new JPH::CharacterVirtual(character_settings(desc), to_jolt(desc.position), to_jolt(desc.rotation),
-                                               pack(record.body), &impl.system);
+    jolt.character = new JPH::CharacterVirtual(character_settings(impl.core, desc), to_jolt(desc.position),
+                                               to_jolt(desc.rotation), pack(record.body), &impl.system);
     impl.core.bodies[record.body].engine.id = jolt.character->GetInnerBodyID();
     jolt.character->SetCharacterVsCharacterCollision(&impl.character_collision);
     impl.character_collision.Add(jolt.character);

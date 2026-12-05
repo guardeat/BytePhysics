@@ -2,6 +2,7 @@
 // the bodies.
 
 #include "engine.hpp"
+#include "shape_users.hpp"
 #include "world_impl.hpp"
 
 #include <bytee/physics/detail/validation.hpp>
@@ -27,28 +28,32 @@ Result<BodyId> World::create_body(const BodyDesc& desc) {
     if (Result<void> valid = detail::validate(desc, impl.core.layers); !valid) {
         return std::unexpected{std::move(valid.error())};
     }
+    detail::assert_resources_alive(impl.core, desc.shape);
+    const float mass = desc.mass.value_or(desc.density * volume(desc.shape));
     const std::optional<BodyId> body = impl.core.bodies.insert({.motion = desc.motion,
                                                                 .layer = desc.layer,
                                                                 .shape = desc.shape,
                                                                 .material = desc.material,
                                                                 .user_data = desc.user_data});
-    if (!body || !detail::engine::create_body(impl, *body, desc)) {
+    if (!body || !detail::engine::create_body(impl, *body, desc, mass)) {
         if (body) {
             impl.core.bodies.erase(*body);
         }
         return make_error(ErrorCode::CapacityExceeded, "the world holds {} bodies already",
                           impl.core.bodies.capacity());
     }
+    detail::count_user(impl.core, desc.shape, +1);
     return *body;
 }
 
 void World::destroy_body(BodyId body) noexcept {
     detail::WorldImpl& impl = *impl_;
-    [[maybe_unused]] const auto& record = impl.core.bodies[body];
+    const auto& record = impl.core.bodies[body];
     BYTEE_PHYSICS_ASSERT(record.constraints == 0, "destroy_body: {} constraints still hold the body",
                          record.constraints);
     BYTEE_PHYSICS_ASSERT(!record.is_owned(), "destroy_body: the body is an articulation part or a character's");
     detail::engine::destroy_body(impl, body);
+    detail::count_user(impl.core, record.shape, -1);
     impl.core.bodies.erase(body);
 }
 

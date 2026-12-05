@@ -22,5 +22,6 @@ void destroy_part_body();
 void stale_character_id();
 void static_to_dynamic();
 void destroy_character_body();
+void destroy_used_hull();
 
 } // namespace bytee::tests::death

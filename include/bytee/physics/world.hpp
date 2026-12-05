@@ -37,6 +37,8 @@ struct WorldCapacity {
     std::uint32_t constraints = 4096;
     std::uint32_t articulations = 256;
     std::uint32_t characters = 64;
+    std::uint32_t meshes = 256;
+    std::uint32_t convex_hulls = 1024;
     std::uint32_t body_pairs = 16384;         // pairs of bodies whose bounds overlap, per step
     std::uint32_t contact_constraints = 8192; // touching pairs the solver handles, per step
     std::uint32_t contact_events = 1024;      // contact events kept per step (World::contacts)
@@ -85,6 +87,20 @@ public:
     // events are dropped and counted.
     [[nodiscard]] std::span<const ContactEvent> contacts() const noexcept;
     [[nodiscard]] std::uint32_t dropped_contacts() const noexcept;
+
+    // Shape resources (shapes.hpp): meshes and convex hulls, cooked once and shared by id. Every function taking a
+    // MeshId or ConvexHullId asserts that it names a living one; one cannot be destroyed while bodies use it.
+    //
+    // ErrorCode::InvalidArgument for data that makes no shape (too few points, bad indices, a flat hull);
+    // ErrorCode::CapacityExceeded beyond WorldCapacity::meshes / convex_hulls.
+    [[nodiscard]] Result<MeshId> create_mesh(const MeshDesc& desc);
+    void destroy_mesh(MeshId mesh) noexcept;
+    [[nodiscard]] bool contains(MeshId mesh) const noexcept;
+    [[nodiscard]] Result<ConvexHullId> create_convex_hull(const ConvexHullDesc& desc);
+    void destroy_convex_hull(ConvexHullId hull) noexcept;
+    [[nodiscard]] bool contains(ConvexHullId hull) const noexcept;
+    // A shape's volume (m³): primitives' from their size, convex hulls' from the cooked hull; 0 for meshes.
+    [[nodiscard]] float volume(const Shape& shape) const noexcept;
 
     // Bodies (body.hpp). Every function taking a BodyId asserts that it names a living body of this world.
     //

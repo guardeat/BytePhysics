@@ -128,7 +128,7 @@ std::size_t raycast_all(const WorldImpl& impl, math::Vec3 origin, math::Vec3 dir
 
 std::optional<Hit> shape_cast(const WorldImpl& impl, const Shape& shape, const math::Transform& start,
                               math::Vec3 direction, float max_distance, const QueryFilter& filter) noexcept {
-    const StackShape cast_shape{shape};
+    const StackShape cast_shape{impl.core, shape};
     const JPH::RShapeCast cast = JPH::RShapeCast::sFromWorldTransform(
         &cast_shape.get(), JPH::Vec3::sOne(), to_jolt_matrix(start), to_jolt(direction * max_distance));
     JPH::ShapeCastSettings settings;
@@ -149,7 +149,7 @@ std::optional<Hit> shape_cast(const WorldImpl& impl, const Shape& shape, const m
 
 std::size_t overlap(const WorldImpl& impl, const Shape& shape, const math::Transform& where, std::span<BodyId> bodies,
                     const QueryFilter& filter) noexcept {
-    const StackShape query_shape{shape};
+    const StackShape query_shape{impl.core, shape};
     const JPH::Shape& jolt_shape = query_shape.get();
     const JPH::RMat44 center_of_mass = to_jolt_matrix(where).PreTranslated(jolt_shape.GetCenterOfMass());
     const JoltQueryFilter jolt_filter{impl, filter};

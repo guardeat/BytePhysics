@@ -35,6 +35,9 @@ Result<void> validate_part(const PartDesc& part, std::size_t index) {
     if (Result<void> shape = validate(part.shape); !shape) {
         return failed(shape.error());
     }
+    if (std::holds_alternative<Mesh>(part.shape)) {
+        return make_error(ErrorCode::InvalidArgument, "part {}: a mesh cannot move (use a convex hull)", index);
+    }
     if (!is_valid_transform(part.transform) || !is_valid_transform(part.shape_offset)) {
         return make_error(ErrorCode::InvalidArgument,
                           "part {}: transforms must be finite with unit rotations and unit scale", index);

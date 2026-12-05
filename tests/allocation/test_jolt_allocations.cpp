@@ -7,6 +7,7 @@
 #include "allocation/allocation_counter.hpp"
 #include "allocation/jolt_hooks.hpp"
 #include "support/ragdoll.hpp"
+#include "support/resources.hpp"
 #include "support/scene.hpp"
 
 #include <bytee/physics/world.hpp>
@@ -115,7 +116,11 @@ TEST_CASE("Queries allocate nothing") {
     std::array<physics::Hit, 8> hits{};
     std::array<physics::BodyId, 16> bodies{};
     const std::array ignored{scene.floor};
+    const auto corners = bytee::tests::cube_points(0.3f);
+    const physics::ConvexHullId hull = *scene.world.create_convex_hull({.points = corners});
     const auto queries = [&] {
+        static_cast<void>(scene.world.shape_cast(physics::ConvexHull{hull}, {.translation = {0.0f, 5.0f, 3.0f}},
+                                                 -math::axis::y, 10.0f));
         static_cast<void>(scene.world.raycast({0.0f, 5.0f, 3.0f}, -math::axis::y, 10.0f));
         static_cast<void>(scene.world.raycast_all({-6.0f, 1.0f, 3.0f}, math::axis::x, 20.0f, hits));
         static_cast<void>(scene.world.raycast({5.0f, 5.0f, 0.0f}, -math::axis::y, 10.0f,

@@ -13,6 +13,7 @@
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/CollisionGroup.h>
+#include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <Jolt/Physics/Constraints/SixDOFConstraint.h>
 #include <Jolt/Physics/Constraints/TwoBodyConstraint.h>
 #include <Jolt/Physics/Ragdoll/Ragdoll.h>
@@ -62,12 +63,19 @@ struct JoltCharacter {
     float step_height = 0.0f;
 };
 
-// What a Jolt world keeps per body, constraint, articulation and character (WorldCore's records carry it).
+// A cooked mesh or convex hull, shared by the bodies using it.
+struct JoltShapeResource {
+    JPH::Ref<JPH::Shape> shape;
+};
+
+// What a Jolt world keeps per body, constraint, articulation, character, mesh and convex hull (in WorldCore records).
 struct JoltData {
     using Body = JoltBody;
     using Constraint = JoltConstraint;
     using Articulation = JoltArticulation;
     using Character = JoltCharacter;
+    using Mesh = JoltShapeResource;
+    using ConvexHull = JoltShapeResource;
 };
 
 using JoltCore = WorldCore<JoltData>;

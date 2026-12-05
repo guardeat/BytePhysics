@@ -22,9 +22,9 @@ JPH::EMotionType to_jolt(MotionType motion) noexcept {
     return JPH::EMotionType::Static;
 }
 
-JPH::BodyCreationSettings creation_settings(const BodyDesc& desc, BodyId id) {
+JPH::BodyCreationSettings creation_settings(const JoltCore& core, const BodyDesc& desc, BodyId id, float mass) {
     const bool moving = desc.motion != MotionType::Static;
-    JPH::BodyCreationSettings settings{make_shape(desc.shape), detail::to_jolt(desc.transform.translation),
+    JPH::BodyCreationSettings settings{make_shape(core, desc.shape), detail::to_jolt(desc.transform.translation),
                                        detail::to_jolt(desc.transform.rotation), to_jolt(desc.motion),
                                        object_layer(desc.layer, moving)};
     settings.mFriction = desc.material.friction;
@@ -39,7 +39,7 @@ JPH::BodyCreationSettings creation_settings(const BodyDesc& desc, BodyId id) {
     settings.mUserData = pack(id);
     if (moving) { // kinematic bodies too: they may become dynamic (set_motion_type)
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-        settings.mMassPropertiesOverride.mMass = body_mass(desc);
+        settings.mMassPropertiesOverride.mMass = mass;
     }
     return settings;
 }
@@ -48,9 +48,9 @@ JPH::BodyCreationSettings creation_settings(const BodyDesc& desc, BodyId id) {
 
 namespace engine {
 
-bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc) {
+bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc, float mass) {
     JPH::BodyInterface& bodies = impl.body_interface();
-    JPH::Body* created = bodies.CreateBody(creation_settings(desc, body));
+    JPH::Body* created = bodies.CreateBody(creation_settings(impl.core, desc, body, mass));
     if (created == nullptr) { // Jolt's own body count includes articulation parts
         return false;
     }

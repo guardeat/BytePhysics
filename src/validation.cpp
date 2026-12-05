@@ -54,6 +54,18 @@ struct ShapeRules {
         }
         return {};
     }
+    Result<void> operator()(const ConvexHull& hull) const {
+        if (!hull.hull.is_valid()) {
+            return make_error(ErrorCode::InvalidArgument, "the convex hull id is invalid");
+        }
+        return {};
+    }
+    Result<void> operator()(const Mesh& mesh) const {
+        if (!mesh.mesh.is_valid()) {
+            return make_error(ErrorCode::InvalidArgument, "the mesh id is invalid");
+        }
+        return {};
+    }
 };
 
 Result<void> validate_motion(const BodyDesc& desc) {
@@ -88,6 +100,9 @@ Result<void> validate(const BodyDesc& desc, const CollisionMatrix& layers) {
     if (Result<void> shape = validate(desc.shape); !shape) {
         return shape;
     }
+    if (std::holds_alternative<Mesh>(desc.shape) && desc.motion != MotionType::Static) {
+        return make_error(ErrorCode::InvalidArgument, "a mesh body must be static (use a convex hull to move)");
+    }
     if (!is_valid_transform(desc.transform)) {
         return make_error(ErrorCode::InvalidArgument,
                           "transform ({}, {}, {}) is not finite with a unit rotation and unit scale",
@@ -110,10 +125,6 @@ Result<void> validate(const Material& material) {
                           material.friction, material.restitution);
     }
     return {};
-}
-
-float body_mass(const BodyDesc& desc) noexcept {
-    return desc.mass.value_or(desc.density * volume(desc.shape));
 }
 
 } // namespace bytee::physics::detail

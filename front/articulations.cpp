@@ -3,6 +3,7 @@
 // the articulations.
 
 #include "engine.hpp"
+#include "shape_users.hpp"
 #include "world_impl.hpp"
 
 #include <bytee/physics/detail/validation.hpp>
@@ -16,6 +17,9 @@ Result<ArticulationId> World::create_articulation(const ArticulationDesc& desc) 
     detail::WorldImpl& impl = *impl_;
     if (Result<void> valid = detail::validate(desc, impl.core.layers); !valid) {
         return std::unexpected{std::move(valid.error())};
+    }
+    for (const PartDesc& part : desc.parts) {
+        detail::assert_resources_alive(impl.core, part.shape);
     }
     const std::size_t parts = desc.parts.size();
     if (impl.core.free_bodies() < parts) {
@@ -45,6 +49,9 @@ Result<ArticulationId> World::create_articulation(const ArticulationDesc& desc) 
         impl.core.articulations.erase(*articulation);
         return make_error(ErrorCode::CapacityExceeded, "the world has no room for {} more bodies", parts);
     }
+    for (const PartDesc& part : desc.parts) {
+        detail::count_user(impl.core, part.shape, +1);
+    }
     return *articulation;
 }
 
@@ -57,6 +64,7 @@ void World::destroy_articulation(ArticulationId articulation) noexcept {
     }
     detail::engine::destroy_articulation(impl, articulation);
     for (const BodyId part : parts) {
+        detail::count_user(impl.core, impl.core.bodies[part].shape, -1);
         impl.core.bodies.erase(part);
     }
     impl.core.articulations.erase(articulation);

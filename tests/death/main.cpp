@@ -30,6 +30,7 @@ constexpr std::array k_cases{
     DeathCase{"stale_character_id", death::stale_character_id},
     DeathCase{"static_to_dynamic", death::static_to_dynamic},
     DeathCase{"destroy_character_body", death::destroy_character_body},
+    DeathCase{"destroy_used_hull", death::destroy_used_hull},
 };
 
 } // namespace

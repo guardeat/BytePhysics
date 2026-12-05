@@ -18,8 +18,8 @@ namespace {
 
 using SixDofAxis = JPH::SixDOFConstraintSettings::EAxis;
 
-JPH::Ref<JPH::Shape> part_shape(const PartDesc& part) {
-    JPH::Ref<JPH::Shape> shape = make_shape(part.shape);
+JPH::Ref<JPH::Shape> part_shape(const JoltCore& core, const PartDesc& part) {
+    JPH::Ref<JPH::Shape> shape = make_shape(core, part.shape);
     if (part.shape_offset == math::Transform{}) {
         return shape;
     }
@@ -69,7 +69,7 @@ JPH::EMotorState configure(JPH::MotorSettings& motor, float strength, const Part
 
 } // namespace
 
-JPH::Ref<JPH::RagdollSettings> make_ragdoll_settings(const ArticulationDesc& desc) {
+JPH::Ref<JPH::RagdollSettings> make_ragdoll_settings(const JoltCore& core, const ArticulationDesc& desc) {
     auto skeleton = new JPH::Skeleton();
     JPH::Ref<JPH::RagdollSettings> settings = new JPH::RagdollSettings();
     settings->mSkeleton = skeleton;
@@ -78,7 +78,7 @@ JPH::Ref<JPH::RagdollSettings> make_ragdoll_settings(const ArticulationDesc& des
         const PartDesc& part = desc.parts[i];
         skeleton->AddJoint("part_" + std::to_string(i), part.parent ? static_cast<int>(*part.parent) : -1);
         JPH::RagdollSettings::Part& jolt = settings->mParts[i];
-        jolt.SetShape(part_shape(part));
+        jolt.SetShape(part_shape(core, part));
         jolt.mPosition = to_jolt(part.transform.translation);
         jolt.mRotation = to_jolt(part.transform.rotation);
         jolt.mMotionType = JPH::EMotionType::Dynamic;

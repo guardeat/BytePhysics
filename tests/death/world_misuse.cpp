@@ -89,3 +89,12 @@ void bytee::tests::death::destroy_character_body() {
     const physics::CharacterId player = *world.create_character({});
     world.destroy_body(world.character_body(player));
 }
+
+void bytee::tests::death::destroy_used_hull() {
+    physics::World world = *physics::World::create();
+    const std::array points{bytee::math::Vec3{0.0f, 0.0f, 0.0f}, bytee::math::Vec3{1.0f, 0.0f, 0.0f},
+                            bytee::math::Vec3{0.0f, 1.0f, 0.0f}, bytee::math::Vec3{0.0f, 0.0f, 1.0f}};
+    const physics::ConvexHullId hull = *world.create_convex_hull({.points = points});
+    static_cast<void>(*world.create_body({.shape = physics::ConvexHull{hull}}));
+    world.destroy_convex_hull(hull);
+}

@@ -59,12 +59,26 @@ struct CharacterRecord {
     Data_ engine;
 };
 
-// What an implementation keeps per body, constraint, articulation and character.
+template <class Data_>
+struct MeshRecord {
+    std::uint32_t users = 0; // bodies using it (it cannot be destroyed while any do)
+    Data_ engine;
+};
+
+template <class Data_>
+struct ConvexHullRecord {
+    float volume = 0.0f;     // m³, for the mass of bodies given a density
+    std::uint32_t users = 0; // bodies using it (it cannot be destroyed while any do)
+    Data_ engine;
+};
+
+// What an implementation keeps per body, constraint, articulation, character, mesh and convex hull.
 template <class Engine_>
 concept EngineData =
     std::default_initializable<typename Engine_::Body> && std::default_initializable<typename Engine_::Constraint> &&
     std::default_initializable<typename Engine_::Articulation> &&
-    std::default_initializable<typename Engine_::Character>;
+    std::default_initializable<typename Engine_::Character> && std::default_initializable<typename Engine_::Mesh> &&
+    std::default_initializable<typename Engine_::ConvexHull>;
 
 template <EngineData Engine_>
 struct WorldCore {
@@ -72,6 +86,8 @@ struct WorldCore {
     using Constraints = SlotMap<ConstraintTag, ConstraintRecord<typename Engine_::Constraint>>;
     using Articulations = SlotMap<ArticulationTag, ArticulationRecord<typename Engine_::Articulation>>;
     using Characters = SlotMap<CharacterTag, CharacterRecord<typename Engine_::Character>>;
+    using Meshes = SlotMap<MeshTag, MeshRecord<typename Engine_::Mesh>>;
+    using ConvexHulls = SlotMap<ConvexHullTag, ConvexHullRecord<typename Engine_::ConvexHull>>;
 
     CollisionMatrix layers;
     WorldCapacity capacity;
@@ -79,6 +95,8 @@ struct WorldCore {
     Constraints constraints;
     Articulations articulations;
     Characters characters;
+    Meshes meshes;
+    ConvexHulls convex_hulls;
 
     explicit WorldCore(const WorldDesc& desc)
         : layers(desc.layers)
@@ -86,7 +104,9 @@ struct WorldCore {
         , bodies(desc.capacity.bodies)
         , constraints(desc.capacity.constraints)
         , articulations(desc.capacity.articulations)
-        , characters(desc.capacity.characters) {}
+        , characters(desc.capacity.characters)
+        , meshes(desc.capacity.meshes)
+        , convex_hulls(desc.capacity.convex_hulls) {}
 
     [[nodiscard]] std::uint32_t free_bodies() const noexcept { return bodies.capacity() - bodies.size(); }
 };

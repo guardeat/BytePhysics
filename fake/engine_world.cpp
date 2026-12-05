@@ -48,9 +48,29 @@ std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept {
     return impl.dropped_contacts;
 }
 
-bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc) {
+Result<void> create_mesh(WorldImpl&, MeshId, const MeshDesc&) {
+    return {};
+}
+
+void destroy_mesh(WorldImpl&, MeshId) noexcept {}
+
+// The fake cooks nothing: a convex hull's volume is its points' bounding box's (an approximation, documented).
+Result<float> create_convex_hull(WorldImpl&, ConvexHullId, const ConvexHullDesc& desc) {
+    math::Vec3 low = desc.points.front();
+    math::Vec3 high = low;
+    for (const math::Vec3 p : desc.points) {
+        low = math::min(low, p);
+        high = math::max(high, p);
+    }
+    const math::Vec3 size = high - low;
+    return size.x * size.y * size.z;
+}
+
+void destroy_convex_hull(WorldImpl&, ConvexHullId) noexcept {}
+
+bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc, float mass) {
     impl.body(body) = {.transform = desc.transform,
-                       .mass = desc.motion != MotionType::Static ? body_mass(desc) : 0.0f,
+                       .mass = desc.motion != MotionType::Static ? mass : 0.0f,
                        .linear_velocity = desc.linear_velocity,
                        .angular_velocity = desc.angular_velocity};
     return true;

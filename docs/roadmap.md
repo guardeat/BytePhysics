@@ -35,7 +35,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   steps per frame and the leftover fraction for interpolation (what ByteAnimation's `JoltWorld::step` did).
 - [x] **Step 12 — Introspection and runtime changes.** `shape(id)`, iterating bodies; changing a body's motion type
   (animated ↔ simulated), layer and material; characters given an inner body so queries and contacts see them.
-- [ ] **Step 13 — Meshes and convex hulls.** Static triangle meshes and convex hulls, cooked once into world-owned
+- [x] **Step 13 — Meshes and convex hulls.** Static triangle meshes and convex hulls, cooked once into world-owned
   shape resources shared by many bodies.
 - [ ] **Step 14 — Sensors and contact ends.** Trigger volumes (overlap events, no response) and "stopped touching"
   contact events.

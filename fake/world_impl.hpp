@@ -41,11 +41,16 @@ struct FakeCharacter {
     std::optional<Ground> ground;
 };
 
+// Meshes and convex hulls need nothing cooked in the fake.
+struct FakeShapeResource {};
+
 struct FakeData {
     using Body = FakeBody;
     using Constraint = FakeConstraint;
     using Articulation = FakeArticulation;
     using Character = FakeCharacter;
+    using Mesh = FakeShapeResource;
+    using ConvexHull = FakeShapeResource;
 };
 
 struct WorldImpl {

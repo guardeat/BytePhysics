@@ -13,6 +13,7 @@ add_library(bytee_physics_jolt STATIC
     layer_filters.cpp
     queries.cpp
     registry.cpp
+    resources.cpp
     shapes.cpp
     world.cpp
 )

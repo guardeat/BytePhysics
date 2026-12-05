@@ -38,6 +38,7 @@ set(bytee_physics_contract_tests
     contract/test_constraints.cpp
     contract/test_fixed_stepper.cpp
     contract/test_introspection.cpp
+    contract/test_resources.cpp
     contract/test_queries.cpp
 )
 
@@ -50,6 +51,7 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
                 jolt/test_constraints_simulated.cpp
                 jolt/test_contacts.cpp
                 jolt/test_queries.cpp
+                jolt/test_resources_simulated.cpp
                 jolt/test_runtime_changes.cpp
         LIBRARIES bytee::physics_jolt
     )
@@ -117,6 +119,8 @@ if(BYTEE_PHYSICS_ASSERTS STREQUAL "ON" OR (BYTEE_PHYSICS_ASSERTS STREQUAL "AUTO"
         "message:   set_motion_type: only between kinematic and dynamic, never for parts or character bodies")
     bytee_physics_add_death_case(destroy_character_body
         "message:   destroy_body: the body is an articulation part or a character's")
+    bytee_physics_add_death_case(destroy_used_hull
+        "message:   destroy_convex_hull: 1 bodies still use the convex hull")
 endif()
 
 # The benchmarks run as a test in quick mode (small workloads, one run): judged by exit code only.

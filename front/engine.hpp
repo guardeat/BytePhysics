@@ -29,8 +29,15 @@ void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept;
 [[nodiscard]] std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept;
 [[nodiscard]] std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept;
 
-// Bodies. create_body: the body's record exists (shared fields set); false when the engine is full.
-[[nodiscard]] bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc);
+// Shape resources: the record exists. A convex hull's creation returns its volume (m³).
+[[nodiscard]] Result<void> create_mesh(WorldImpl& impl, MeshId mesh, const MeshDesc& desc);
+void destroy_mesh(WorldImpl& impl, MeshId mesh) noexcept;
+[[nodiscard]] Result<float> create_convex_hull(WorldImpl& impl, ConvexHullId hull, const ConvexHullDesc& desc);
+void destroy_convex_hull(WorldImpl& impl, ConvexHullId hull) noexcept;
+
+// Bodies. create_body: the body's record exists (shared fields set); `mass` is the moving body's (kg; kinematic
+// bodies keep it for when they become dynamic); false when the engine is full.
+[[nodiscard]] bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc, float mass);
 void destroy_body(WorldImpl& impl, BodyId body) noexcept;
 [[nodiscard]] math::Transform transform(const WorldImpl& impl, BodyId body) noexcept;
 void set_transform(WorldImpl& impl, BodyId body, const math::Transform& transform) noexcept;
