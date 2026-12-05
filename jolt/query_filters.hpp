@@ -29,12 +29,18 @@ class IgnoredBodiesFilter final : public JPH::BodyFilter {
 private:
     std::span<const BodyId> ignore_;
     std::optional<JPH::CollisionGroup::GroupID> ignore_group_;
+    bool sensors_;
 
 public:
-    IgnoredBodiesFilter(std::span<const BodyId> ignore, std::optional<JPH::CollisionGroup::GroupID> group) noexcept
+    IgnoredBodiesFilter(std::span<const BodyId> ignore, std::optional<JPH::CollisionGroup::GroupID> group,
+                        bool sensors) noexcept
         : ignore_(ignore)
-        , ignore_group_(group) {}
+        , ignore_group_(group)
+        , sensors_(sensors) {}
     bool ShouldCollideLocked(const JPH::Body& body) const override {
+        if (body.IsSensor() && !sensors_) {
+            return false;
+        }
         if (ignore_group_ && body.GetCollisionGroup().GetGroupID() == *ignore_group_) {
             return false;
         }
@@ -50,7 +56,7 @@ struct JoltQueryFilter {
 
     JoltQueryFilter(const WorldImpl& impl, const QueryFilter& filter) noexcept
         : layers(filter.layers)
-        , bodies(filter.ignore, ignored_group(impl, filter)) {}
+        , bodies(filter.ignore, ignored_group(impl, filter), filter.sensors) {}
 
 private:
     static std::optional<JPH::CollisionGroup::GroupID> ignored_group(const WorldImpl& impl,

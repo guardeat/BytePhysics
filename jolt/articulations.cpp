@@ -33,6 +33,7 @@ bool create_articulation(WorldImpl& impl, ArticulationId articulation, const Art
     for (std::size_t i = 0; i < record.parts.size(); ++i) {
         const JPH::BodyID jolt_id = ragdoll->GetBodyID(static_cast<int>(i));
         impl.core.bodies[record.parts[i]].engine.id = jolt_id;
+        impl.body_index.add(jolt_id, record.parts[i]);
         impl.body_interface().SetUserData(jolt_id, pack(record.parts[i]));
     }
     ragdoll->SetGroupID(collision_group(ragdoll->GetBodyID(0)));
@@ -48,7 +49,11 @@ bool create_articulation(WorldImpl& impl, ArticulationId articulation, const Art
 }
 
 void destroy_articulation(WorldImpl& impl, ArticulationId articulation) noexcept {
-    JoltArticulation& jolt = impl.core.articulations[articulation].engine;
+    const auto& record = impl.core.articulations[articulation];
+    for (const BodyId part : record.parts) {
+        impl.body_index.remove(impl.jolt_id(part));
+    }
+    const JoltArticulation& jolt = record.engine;
     impl.system.RemoveConstraint(jolt.anchor);
     jolt.ragdoll->RemoveFromPhysicsSystem(); // the ragdoll destroys its bodies when the record goes
 }

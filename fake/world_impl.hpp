@@ -63,6 +63,8 @@ struct WorldImpl {
     std::vector<BodyId> overlaps;
     std::vector<ContactEvent> pending_contacts; // reported by the next step
     std::vector<ContactEvent> contacts;         // the last step's (reserved to capacity.contact_events)
+    std::vector<ContactEnd> pending_ends;       // reported by the next step
+    std::vector<ContactEnd> ends;               // the last step's (reserved to capacity.contact_events)
     std::uint32_t dropped_contacts = 0;
     std::uint64_t steps = 0;
     double seconds = 0.0;
@@ -71,6 +73,7 @@ struct WorldImpl {
         : core(desc)
         , gravity(desc.gravity) {
         contacts.reserve(desc.capacity.contact_events);
+        ends.reserve(desc.capacity.contact_events);
     }
 
     [[nodiscard]] FakeBody& body(BodyId id) noexcept { return core.bodies[id].engine; }

@@ -214,8 +214,13 @@ for (const physics::ContactEvent& contact : world->contacts()) {
 - Contact events: bodies that started touching during the last step, with the closing speed at first touch — what a
   game turns into hits, sounds or damage. Contacts within one articulation are not reported. Events are collected
   inside the step (thread-safely, into the capacity set at creation) and read afterwards; no user code runs during a
-  step. Beyond `WorldCapacity::contact_events` events are dropped and counted (`dropped_contacts()`). Later:
-  "stopped touching" events and per-pair filters.
+  step. Pairs that stopped touching are reported too (`contact_ends()`, `ContactEnd`); Jolt names only the bodies' ids
+  then, so the Jolt implementation keeps a `JoltBodyIndex` (Jolt id with its sequence number → `BodyId`) and a body
+  destroyed while touching reports no end. Beyond `WorldCapacity::contact_events` of either kind, events are dropped
+  and counted (`dropped_contacts()`). Events are per touching pair of shapes (a body crossing a mesh touches its
+  triangles in turn). Later: per-pair filters.
+- Sensors (`BodyDesc::sensor`): trigger volumes that report the moving bodies they touch as contact events and ends,
+  never pushing them; queries skip them unless `QueryFilter::sensors`; `is_sensor(id)`.
 
 ## 10. Jolt implementation (`bytee::physics_jolt`)
 - One `JPH::PhysicsSystem` per `World`, Jolt's temp allocator and job system sized from the `WorldDesc`.

@@ -53,6 +53,7 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
                 jolt/test_queries.cpp
                 jolt/test_resources_simulated.cpp
                 jolt/test_runtime_changes.cpp
+                jolt/test_sensors_and_ends.cpp
         LIBRARIES bytee::physics_jolt
     )
 endif()

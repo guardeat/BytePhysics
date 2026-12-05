@@ -23,6 +23,8 @@ TEST_CASE("A body reports its shape, shape offset and material") {
     CHECK(world.shape_offset(crate) == math::Transform{});
     CHECK(world.material(crate).friction == 0.9f);
     CHECK(world.material(crate).restitution == 0.2f);
+    CHECK_FALSE(world.is_sensor(crate));
+    CHECK(world.is_sensor(*world.create_body({.motion = physics::MotionType::Static, .sensor = true})));
 
     const auto parts = bytee::tests::humanoid_parts();
     const physics::ArticulationId body = *world.create_articulation({.parts = parts});

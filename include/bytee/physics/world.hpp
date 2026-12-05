@@ -41,7 +41,7 @@ struct WorldCapacity {
     std::uint32_t convex_hulls = 1024;
     std::uint32_t body_pairs = 16384;         // pairs of bodies whose bounds overlap, per step
     std::uint32_t contact_constraints = 8192; // touching pairs the solver handles, per step
-    std::uint32_t contact_events = 1024;      // contact events kept per step (World::contacts)
+    std::uint32_t contact_events = 1024;      // contact events (and, separately, ends) kept per step
 };
 
 struct WorldDesc {
@@ -82,10 +82,11 @@ public:
     void set_gravity(math::Vec3 gravity) noexcept;
     [[nodiscard]] const CollisionMatrix& layers() const noexcept;
 
-    // Contact events (contact.hpp) of the last step: bodies that started touching during it, in no particular order
-    // (deterministic in single-threaded worlds). Valid until the next step. Beyond WorldCapacity::contact_events,
-    // events are dropped and counted.
+    // Contact events (contact.hpp) of the last step: bodies that started touching during it, and pairs that stopped,
+    // in no particular order (deterministic in single-threaded worlds). Valid until the next step. Beyond
+    // WorldCapacity::contact_events of either kind, events are dropped and counted (both kinds together).
     [[nodiscard]] std::span<const ContactEvent> contacts() const noexcept;
+    [[nodiscard]] std::span<const ContactEnd> contact_ends() const noexcept;
     [[nodiscard]] std::uint32_t dropped_contacts() const noexcept;
 
     // Shape resources (shapes.hpp): meshes and convex hulls, cooked once and shared by id. Every function taking a
@@ -149,6 +150,7 @@ public:
     [[nodiscard]] const Shape& shape(BodyId body) const noexcept;
     [[nodiscard]] const math::Transform& shape_offset(BodyId body) const noexcept;
     [[nodiscard]] Material material(BodyId body) const noexcept;
+    [[nodiscard]] bool is_sensor(BodyId body) const noexcept;
     // Writes the ids of living bodies (articulation parts and character bodies included) into `bodies`, in no
     // particular order, up to its size; returns how many were written. A span of body_count() holds them all.
     std::uint32_t list_bodies(std::span<BodyId> bodies) const noexcept;

@@ -20,6 +20,7 @@ TEST_CASE("A world is created from a description and stepped") {
     world->step(0.25f); // longer than a collision step
 
     CHECK(world->contacts().empty());
+    CHECK(world->contact_ends().empty());
     CHECK(world->dropped_contacts() == 0);
 
     world->set_gravity({0.0f, 0.0f, 0.0f});

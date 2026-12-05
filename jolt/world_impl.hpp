@@ -31,6 +31,7 @@ struct WorldImpl {
     ObjectPairFilter object_pairs;
     JPH::TempAllocatorImpl temp_allocator;
     std::unique_ptr<JPH::JobSystem> job_system;
+    JoltBodyIndex body_index;
     ContactCollector contacts; // before the system: it refers to the collector until it goes
     JPH::PhysicsSystem system;
     JPH::CharacterVsCharacterCollisionSimple character_collision; // before the characters: they refer to it

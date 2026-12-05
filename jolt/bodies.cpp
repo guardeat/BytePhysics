@@ -36,6 +36,7 @@ JPH::BodyCreationSettings creation_settings(const JoltCore& core, const BodyDesc
     settings.mAngularVelocity = detail::to_jolt(desc.angular_velocity);
     settings.mMotionQuality = desc.continuous ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
     settings.mAllowSleeping = desc.allow_sleeping;
+    settings.mIsSensor = desc.sensor;
     settings.mUserData = pack(id);
     if (moving) { // kinematic bodies too: they may become dynamic (set_motion_type)
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
@@ -57,12 +58,14 @@ bool create_body(WorldImpl& impl, BodyId body, const BodyDesc& desc, float mass)
     const bool active = desc.motion != MotionType::Static;
     bodies.AddBody(created->GetID(), active ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
     impl.core.bodies[body].engine.id = created->GetID();
+    impl.body_index.add(created->GetID(), body);
     ++impl.bodies_added;
     return true;
 }
 
 void destroy_body(WorldImpl& impl, BodyId body) noexcept {
     const JPH::BodyID id = impl.jolt_id(body);
+    impl.body_index.remove(id);
     impl.body_interface().RemoveBody(id);
     impl.body_interface().DestroyBody(id);
 }

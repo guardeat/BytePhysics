@@ -11,6 +11,21 @@
 
 namespace bytee::physics::detail::engine {
 
+namespace {
+
+// Moves up to `capacity` pending events into `reported` (reserved to the capacity: no allocation); returns how many
+// were dropped.
+template <class Event_>
+std::uint32_t report(std::vector<Event_>& pending, std::vector<Event_>& reported, std::uint32_t capacity) {
+    const std::size_t kept = std::min<std::size_t>(pending.size(), capacity);
+    reported.assign(pending.begin(), pending.begin() + static_cast<std::ptrdiff_t>(kept));
+    const auto dropped = static_cast<std::uint32_t>(pending.size() - kept);
+    pending.clear();
+    return dropped;
+}
+
+} // namespace
+
 std::unique_ptr<WorldImpl> create_world(const WorldDesc& desc) {
     return std::make_unique<WorldImpl>(desc);
 }
@@ -22,12 +37,9 @@ void step(WorldImpl& impl, float seconds) {
             record.engine.transform = *std::exchange(record.engine.kinematic_target, std::nullopt);
         }
     });
-    // The scripted contacts are this step's (`contacts` is reserved to the capacity: no allocation).
-    const std::size_t kept = std::min<std::size_t>(impl.pending_contacts.size(), impl.core.capacity.contact_events);
-    impl.contacts.assign(impl.pending_contacts.begin(),
-                         impl.pending_contacts.begin() + static_cast<std::ptrdiff_t>(kept));
-    impl.dropped_contacts = static_cast<std::uint32_t>(impl.pending_contacts.size() - kept);
-    impl.pending_contacts.clear();
+    // The scripted contacts and ends are this step's.
+    impl.dropped_contacts = report(impl.pending_contacts, impl.contacts, impl.core.capacity.contact_events) +
+                            report(impl.pending_ends, impl.ends, impl.core.capacity.contact_events);
     ++impl.steps;
     impl.seconds += static_cast<double>(seconds);
 }
@@ -42,6 +54,10 @@ void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept {
 
 std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept {
     return impl.contacts;
+}
+
+std::span<const ContactEnd> contact_ends(const WorldImpl& impl) noexcept {
+    return impl.ends;
 }
 
 std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept {

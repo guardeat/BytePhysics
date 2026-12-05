@@ -27,6 +27,7 @@ void step(WorldImpl& impl, float seconds);
 [[nodiscard]] math::Vec3 gravity(const WorldImpl& impl) noexcept;
 void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept;
 [[nodiscard]] std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept;
+[[nodiscard]] std::span<const ContactEnd> contact_ends(const WorldImpl& impl) noexcept;
 [[nodiscard]] std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept;
 
 // Shape resources: the record exists. A convex hull's creation returns its volume (m³).

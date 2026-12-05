@@ -44,6 +44,10 @@ std::span<const ContactEvent> World::contacts() const noexcept {
     return detail::engine::contacts(*impl_);
 }
 
+std::span<const ContactEnd> World::contact_ends() const noexcept {
+    return detail::engine::contact_ends(*impl_);
+}
+
 std::uint32_t World::dropped_contacts() const noexcept {
     return detail::engine::dropped_contacts(*impl_);
 }

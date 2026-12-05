@@ -42,7 +42,8 @@ WorldImpl::WorldImpl(const WorldDesc& desc)
     : object_pairs(desc.layers)
     , temp_allocator(temp_memory_bytes(desc.capacity))
     , job_system(make_job_system(desc.threads))
-    , contacts(core.bodies, desc.capacity.contact_events) // binds to core.bodies, constructed below; read in steps
+    , body_index(desc.capacity.bodies)
+    , contacts(core.bodies, body_index, desc.capacity.contact_events) // binds to core.bodies (constructed below)
     , core(desc) {
     const WorldCapacity& capacity = desc.capacity;
     system.Init(capacity.bodies, 0, capacity.body_pairs, capacity.contact_constraints, broad_phase_layers,
@@ -91,6 +92,10 @@ void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept {
 
 std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept {
     return impl.contacts.events();
+}
+
+std::span<const ContactEnd> contact_ends(const WorldImpl& impl) noexcept {
+    return impl.contacts.ends();
 }
 
 std::uint32_t dropped_contacts(const WorldImpl& impl) noexcept {

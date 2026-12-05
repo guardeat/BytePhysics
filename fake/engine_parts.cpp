@@ -13,7 +13,8 @@ bool passes(const WorldImpl& impl, BodyId body, const QueryFilter& filter) noexc
         return false;
     }
     const auto& record = impl.core.bodies[body];
-    if (!filter.layers.contains(record.layer) || std::ranges::find(filter.ignore, body) != filter.ignore.end()) {
+    if ((record.sensor && !filter.sensors) || !filter.layers.contains(record.layer) ||
+        std::ranges::find(filter.ignore, body) != filter.ignore.end()) {
         return false;
     }
     return !(filter.ignore_articulation && record.part && record.part->articulation == *filter.ignore_articulation);

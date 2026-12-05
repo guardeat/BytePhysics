@@ -28,6 +28,7 @@ struct BodyRecord {
     Shape shape;
     math::Transform shape_offset; // identity, except for articulation parts
     Material material;
+    bool sensor = false;
     std::uint64_t user_data = 0;
     std::uint32_t constraints = 0;        // constraints holding the body (it cannot be destroyed while any do)
     std::optional<PartRef> part;          // the articulation part the body is, if any

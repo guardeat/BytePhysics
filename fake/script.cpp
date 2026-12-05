@@ -37,6 +37,10 @@ void set_contacts(World& world, std::span<const ContactEvent> events) {
     detail::WorldAccess::impl(world).pending_contacts.assign(events.begin(), events.end());
 }
 
+void set_contact_ends(World& world, std::span<const ContactEnd> ends) {
+    detail::WorldAccess::impl(world).pending_ends.assign(ends.begin(), ends.end());
+}
+
 void set_asleep(World& world, BodyId body, bool asleep) {
     detail::WorldAccess::impl(world).body(body).asleep = asleep;
 }

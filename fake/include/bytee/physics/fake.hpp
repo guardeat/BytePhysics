@@ -29,6 +29,8 @@ void set_overlaps(World& world, std::span<const BodyId> bodies);
 // The next step reports these contact events (up to WorldCapacity::contact_events; the rest are dropped), then
 // forgets them.
 void set_contacts(World& world, std::span<const ContactEvent> events);
+// The next step reports these contact ends (the same way), then forgets them.
+void set_contact_ends(World& world, std::span<const ContactEnd> ends);
 
 void set_asleep(World& world, BodyId body, bool asleep);
 // What the character stands on (none: airborne) until set again.

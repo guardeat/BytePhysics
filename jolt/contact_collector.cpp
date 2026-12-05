@@ -23,18 +23,17 @@ JPH::RVec3 manifold_center(const JPH::ContactManifold& manifold) noexcept {
 
 } // namespace
 
-ContactCollector::ContactCollector(const JoltCore::Bodies& bodies, std::uint32_t capacity)
+ContactCollector::ContactCollector(const JoltCore::Bodies& bodies, const JoltBodyIndex& index, std::uint32_t capacity)
     : bodies_(bodies)
-    , events_(capacity) {}
+    , index_(index)
+    , begins_(capacity)
+    , ends_(capacity) {}
 
-std::span<const ContactEvent> ContactCollector::events() const noexcept {
-    const std::uint32_t claimed = claimed_.load(std::memory_order_relaxed);
-    return std::span{events_}.first(std::min<std::size_t>(claimed, events_.size()));
-}
-
-std::uint32_t ContactCollector::dropped() const noexcept {
-    const std::uint32_t claimed = claimed_.load(std::memory_order_relaxed);
-    return claimed > events_.size() ? claimed - static_cast<std::uint32_t>(events_.size()) : 0;
+bool ContactCollector::reported(BodyId a, BodyId b, std::optional<PartRef>& part_a,
+                                std::optional<PartRef>& part_b) const noexcept {
+    part_a = bodies_[a].part;
+    part_b = bodies_[b].part;
+    return !(part_a && part_b && part_a->articulation == part_b->articulation);
 }
 
 void ContactCollector::OnContactAdded(const JPH::Body& body1, const JPH::Body& body2,
@@ -42,26 +41,43 @@ void ContactCollector::OnContactAdded(const JPH::Body& body1, const JPH::Body& b
                                       [[maybe_unused]] JPH::ContactSettings& settings) {
     const BodyId a = unpack_body(body1.GetUserData());
     const BodyId b = unpack_body(body2.GetUserData());
-    const std::optional<PartRef> part_a = bodies_[a].part;
-    const std::optional<PartRef> part_b = bodies_[b].part;
-    if (part_a && part_b && part_a->articulation == part_b->articulation) {
+    std::optional<PartRef> part_a;
+    std::optional<PartRef> part_b;
+    if (!reported(a, b, part_a, part_b)) {
         return;
     }
-    const std::uint32_t slot = claimed_.fetch_add(1, std::memory_order_relaxed);
-    if (slot >= events_.size()) {
+    ContactEvent* event = begins_.claim();
+    if (event == nullptr) {
         return;
     }
     // Velocities here are from before the solver separates the bodies: the speed at first touch.
     const JPH::RVec3 point = manifold_center(manifold);
     const JPH::Vec3 normal = manifold.mWorldSpaceNormal; // from body 1 into body 2
     const float closing = (body1.GetPointVelocity(point) - body2.GetPointVelocity(point)).Dot(normal);
-    events_[slot] = {.a = a,
-                     .b = b,
-                     .point = to_math(point),
-                     .normal = to_math(normal),
-                     .closing_speed = std::max(closing, 0.0f),
-                     .part_a = part_a,
-                     .part_b = part_b};
+    *event = {.a = a,
+              .b = b,
+              .point = to_math(point),
+              .normal = to_math(normal),
+              .closing_speed = std::max(closing, 0.0f),
+              .part_a = part_a,
+              .part_b = part_b};
+}
+
+// Jolt names only the bodies' ids here (a body may be gone already): the index maps living ones back.
+void ContactCollector::OnContactRemoved(const JPH::SubShapeIDPair& pair) {
+    const std::optional<BodyId> a = index_.find(pair.GetBody1ID());
+    const std::optional<BodyId> b = index_.find(pair.GetBody2ID());
+    if (!a || !b) {
+        return;
+    }
+    std::optional<PartRef> part_a;
+    std::optional<PartRef> part_b;
+    if (!reported(*a, *b, part_a, part_b)) {
+        return;
+    }
+    if (ContactEnd* end = ends_.claim()) {
+        *end = {.a = *a, .b = *b, .part_a = part_a, .part_b = part_b};
+    }
 }
 
 } // namespace bytee::physics::detail

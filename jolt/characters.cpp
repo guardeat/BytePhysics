@@ -55,6 +55,7 @@ void create_character(WorldImpl& impl, CharacterId character, const CharacterDes
     jolt.character = new JPH::CharacterVirtual(character_settings(impl.core, desc), to_jolt(desc.position),
                                                to_jolt(desc.rotation), pack(record.body), &impl.system);
     impl.core.bodies[record.body].engine.id = jolt.character->GetInnerBodyID();
+    impl.body_index.add(jolt.character->GetInnerBodyID(), record.body);
     jolt.character->SetCharacterVsCharacterCollision(&impl.character_collision);
     impl.character_collision.Add(jolt.character);
     jolt.step_height = desc.step_height;
@@ -64,7 +65,9 @@ void create_character(WorldImpl& impl, CharacterId character, const CharacterDes
 }
 
 void destroy_character(WorldImpl& impl, CharacterId character) noexcept {
-    impl.character_collision.Remove(impl.core.characters[character].engine.character);
+    const auto& record = impl.core.characters[character];
+    impl.body_index.remove(impl.jolt_id(record.body));
+    impl.character_collision.Remove(record.engine.character);
 }
 
 void move_character(WorldImpl& impl, CharacterId character, math::Vec3 desired_velocity, float seconds) noexcept {

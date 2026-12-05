@@ -75,6 +75,27 @@ TEST_CASE("Scripted contacts are reported by the next step only, up to the capac
     CHECK(fake::simulated_seconds(scene.world) == doctest::Approx(0.2));
 }
 
+TEST_CASE("Scripted contact ends are reported by the next step only") {
+    Scene scene;
+    const std::array ends{physics::ContactEnd{.a = scene.crate, .b = scene.ground}};
+    fake::set_contact_ends(scene.world, ends);
+    scene.world.step(0.1f);
+    REQUIRE(scene.world.contact_ends().size() == 1);
+    CHECK(scene.world.contact_ends()[0].a == scene.crate);
+    scene.world.step(0.1f);
+    CHECK(scene.world.contact_ends().empty());
+}
+
+TEST_CASE("Scripted answers skip sensors unless asked") {
+    Scene scene;
+    const physics::BodyId trigger = *scene.world.create_body({.motion = physics::MotionType::Static, .sensor = true});
+    const std::array hits{physics::Hit{.body = trigger, .distance = 1.0f},
+                          physics::Hit{.body = scene.ground, .distance = 2.0f}};
+    fake::set_ray_hits(scene.world, hits);
+    CHECK(scene.world.raycast({}, -math::axis::y, 5.0f)->body == scene.ground);
+    CHECK(scene.world.raycast({}, -math::axis::y, 5.0f, {.sensors = true})->body == trigger);
+}
+
 TEST_CASE("Sleep, ground and drives are scripted or recorded") {
     Scene scene;
     fake::set_asleep(scene.world, scene.crate, true);

@@ -63,6 +63,30 @@ struct JoltCharacter {
     float step_height = 0.0f;
 };
 
+// Every living Jolt body's BodyId, by Jolt body index, for when Jolt names only a body's id (contact ends). Entries
+// keep the full Jolt id (index and sequence number), so a reused slot never answers for the body that left it.
+class JoltBodyIndex {
+private:
+    struct Entry {
+        JPH::BodyID jolt;
+        BodyId body;
+    };
+    std::vector<Entry> entries_; // by Jolt body index; sized to the world's body capacity
+
+public:
+    explicit JoltBodyIndex(std::uint32_t capacity)
+        : entries_(capacity) {}
+
+    void add(JPH::BodyID jolt, BodyId body) noexcept { entries_[jolt.GetIndex()] = {.jolt = jolt, .body = body}; }
+    void remove(JPH::BodyID jolt) noexcept { entries_[jolt.GetIndex()] = {}; }
+    [[nodiscard]] std::optional<BodyId> find(JPH::BodyID jolt) const noexcept {
+        if (jolt.IsInvalid() || jolt.GetIndex() >= entries_.size() || entries_[jolt.GetIndex()].jolt != jolt) {
+            return std::nullopt;
+        }
+        return entries_[jolt.GetIndex()].body;
+    }
+};
+
 // A cooked mesh or convex hull, shared by the bodies using it.
 struct JoltShapeResource {
     JPH::Ref<JPH::Shape> shape;

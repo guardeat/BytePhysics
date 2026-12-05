@@ -46,6 +46,7 @@ struct BodyDesc {
     math::Vec3 angular_velocity;   // rad/s, world space; zero for static bodies
     bool continuous = false;       // continuous collision: fast, small bodies (balls, bullets) never tunnel
     bool allow_sleeping = true;    // a body at rest sleeps (costs nothing) until touched or woken
+    bool sensor = false;           // a trigger volume: reports the moving bodies it touches, never pushes them
     std::uint64_t user_data = 0;   // the user's own value, returned by World::user_data
 };
 

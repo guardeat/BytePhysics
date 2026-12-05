@@ -34,6 +34,7 @@ Result<BodyId> World::create_body(const BodyDesc& desc) {
                                                                 .layer = desc.layer,
                                                                 .shape = desc.shape,
                                                                 .material = desc.material,
+                                                                .sensor = desc.sensor,
                                                                 .user_data = desc.user_data});
     if (!body || !detail::engine::create_body(impl, *body, desc, mass)) {
         if (body) {
@@ -167,6 +168,10 @@ const math::Transform& World::shape_offset(BodyId body) const noexcept {
 
 Material World::material(BodyId body) const noexcept {
     return impl_->core.bodies[body].material;
+}
+
+bool World::is_sensor(BodyId body) const noexcept {
+    return impl_->core.bodies[body].sensor;
 }
 
 std::uint32_t World::list_bodies(std::span<BodyId> bodies) const noexcept {
