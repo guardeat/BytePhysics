@@ -65,6 +65,10 @@ TEST_CASE("A limp articulation collapses onto the floor and falls asleep") {
         CHECK(part.translation.y > -0.05f); // nothing fell through
     }
     CHECK(scene.world.max_speed(scene.body) < 0.05f);
+    // How long the last tremor takes to fade depends on the platform's floating-point results.
+    for (int second = 0; second < 15 && !scene.world.is_asleep(scene.body); ++second) {
+        scene.run(1.0f);
+    }
     CHECK(scene.world.is_asleep(scene.body));
 }
 
