@@ -44,6 +44,9 @@ not provide them; a `ByteMath` directory next to BytePhysics is used instead of 
 cmake --preset release && cmake --build --preset release && ctest --preset release
 ./build/release/bin/bytee_physics_benchmarks
 ```
+Moved the directory? CMake's caches record absolute paths: configure once with `cmake --fresh --preset <preset>` (CMake
+older than 3.30: delete `build/`).
+
 
 Requirements: CMake 3.25+ and a C++23 compiler with `std::expected` (Apple Clang 16+, Clang 17+, GCC 13+, MSVC 2022
 17.6+).

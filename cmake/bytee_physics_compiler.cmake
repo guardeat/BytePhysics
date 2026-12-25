@@ -30,6 +30,10 @@ function(bytee_physics_configure_target target)
             -Wnon-virtual-dtor -Woverloaded-virtual -Wold-style-cast
             -Wnull-dereference -Wimplicit-fallthrough -Wformat=2 -Wmisleading-indentation
         )
+        # GCC warns about fields a designated initializer leaves out; they take their defaults, on purpose.
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            target_compile_options(${target} PRIVATE -Wno-missing-field-initializers)
+        endif()
         # Source locations (asserts) show paths relative to the source tree, never absolute ones.
         target_compile_options(${target} PRIVATE "-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")
         if(BYTEE_PHYSICS_WARNINGS_AS_ERRORS)
