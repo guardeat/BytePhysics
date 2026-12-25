@@ -269,7 +269,8 @@ const physics::CharacterState state = world->character(player); // position, vel
 
 ## 14. Build and testing
 - CMake: `bytee::physics` (static library), `bytee::physics_jolt` and `bytee::physics_fake` (static libraries, each
-  linking `bytee::physics` publicly). ByteMath from `BYTEE_PHYSICS_BYTEMATH_DIR` unless a `bytee::math` target exists;
+  linking `bytee::physics` publicly). ByteMath from `BYTEE_PHYSICS_BYTEMATH_DIR` (default: the
+  sibling `../ByteMath`; without one, a pinned commit is fetched) unless a `bytee::math` target exists;
   Jolt fetched (pinned) unless a `Jolt` target exists.
 - Presets `debug`, `release` (LTO), `asan`, `tsan`; Jolt is compiled optimized in Debug too (unoptimized it dominates
   every debug step). The tsan preset runs tests with `tests/tsan_suppressions.txt`: one documented, provably

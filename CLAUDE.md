@@ -122,5 +122,6 @@ Plain-data structs list their fields first, then any functions.
 
 ## Platforms & toolchain
 - C++23 with `std::expected`: Apple Clang 16+, Clang 17+, GCC 13+, MSVC 2022 (17.6+).
-- Minimum CMake 3.25. ByteMath from the sibling directory (`BYTEE_PHYSICS_BYTEMATH_DIR`). Jolt and doctest via
-  `FetchContent`, pinned by version and SHA-256.
+- Minimum CMake 3.25. ByteMath from the sibling directory when there is one
+  (`BYTEE_PHYSICS_BYTEMATH_DIR`), else fetched. Fetched dependencies (ByteMath, Jolt, doctest) come via `FetchContent`,
+  pinned by version or commit and SHA-256.

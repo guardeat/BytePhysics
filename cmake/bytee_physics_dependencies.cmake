@@ -18,15 +18,26 @@ function(bytee_physics_fetch_doctest)
     target_include_directories(bytee_physics_doctest SYSTEM INTERFACE "${doctest_SOURCE_DIR}")
 endfunction()
 
-# ByteMath: header-only, from the sibling directory unless the parent project already provides bytee::math.
+# ByteMath: header-only, from BYTEE_PHYSICS_BYTEMATH_DIR (the sibling directory, when there is one) or else fetched,
+# unless the parent project already provides bytee::math. Its own CMake is added by hand (SOURCE_SUBDIR do-not-build)
+# because FetchContent_Declare knows EXCLUDE_FROM_ALL only since CMake 3.28.
 function(bytee_physics_add_bytemath)
     if(TARGET bytee::math)
         return()
     endif()
-    if(NOT EXISTS "${BYTEE_PHYSICS_BYTEMATH_DIR}/CMakeLists.txt")
-        message(FATAL_ERROR "ByteMath not found in BYTEE_PHYSICS_BYTEMATH_DIR='${BYTEE_PHYSICS_BYTEMATH_DIR}'")
+    set(source_dir "${BYTEE_PHYSICS_BYTEMATH_DIR}")
+    if(NOT source_dir)
+        FetchContent_Declare(bytemath
+            URL https://github.com/guardeat/ByteMath/archive/da0c4bc5ce6247b3a736b679a5076e192ec36e1d.tar.gz
+            URL_HASH SHA256=a1b3a8b280e2a25eb46ea9e1a62161cc94cd596616299362a92ca0ce54fef6cb
+            SOURCE_SUBDIR do-not-build
+        )
+        FetchContent_MakeAvailable(bytemath)
+        set(source_dir "${bytemath_SOURCE_DIR}")
+    elseif(NOT EXISTS "${source_dir}/CMakeLists.txt")
+        message(FATAL_ERROR "ByteMath not found in BYTEE_PHYSICS_BYTEMATH_DIR='${source_dir}'")
     endif()
-    add_subdirectory("${BYTEE_PHYSICS_BYTEMATH_DIR}" "${PROJECT_BINARY_DIR}/_deps/bytemath" EXCLUDE_FROM_ALL)
+    add_subdirectory("${source_dir}" "${PROJECT_BINARY_DIR}/_deps/bytemath" EXCLUDE_FROM_ALL)
 endfunction()
 
 # Jolt Physics for bytee::physics_jolt (linked privately). Built with its own CMake: no tools, tests, GPU compute,

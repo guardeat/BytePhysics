@@ -18,5 +18,9 @@ if(NOT BYTEE_PHYSICS_SANITIZE MATCHES "^(|address|thread)$")
     message(FATAL_ERROR "BYTEE_PHYSICS_SANITIZE='${BYTEE_PHYSICS_SANITIZE}' is invalid. Valid values: address, thread")
 endif()
 
-set(BYTEE_PHYSICS_BYTEMATH_DIR "${PROJECT_SOURCE_DIR}/../ByteMath" CACHE PATH
-    "ByteMath source directory (used unless a bytee::math target already exists)")
+set(bytemath_sibling "${PROJECT_SOURCE_DIR}/../ByteMath")
+if(NOT EXISTS "${bytemath_sibling}/CMakeLists.txt")
+    set(bytemath_sibling "")
+endif()
+set(BYTEE_PHYSICS_BYTEMATH_DIR "${bytemath_sibling}" CACHE PATH
+    "ByteMath source directory (used unless a bytee::math target already exists); empty: fetch the pinned version")
