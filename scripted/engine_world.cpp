@@ -1,4 +1,4 @@
-// The fake engine: the world itself, bodies and constraints — state kept exactly as told; nothing is simulated.
+// The scripted engine: the world itself, bodies and constraints — state kept exactly as told; nothing is simulated.
 
 #include "engine.hpp"
 #include "world_impl.hpp"
@@ -70,7 +70,8 @@ Result<void> create_mesh(WorldImpl&, MeshId, const MeshDesc&) {
 
 void destroy_mesh(WorldImpl&, MeshId) noexcept {}
 
-// The fake cooks nothing: a convex hull's volume is its points' bounding box's (an approximation, documented).
+// The scripted implementation cooks nothing: a convex hull's volume is its points' bounding box's (an approximation,
+// documented).
 Result<float> create_convex_hull(WorldImpl&, ConvexHullId, const ConvexHullDesc& desc) {
     math::Vec3 low = desc.points.front();
     math::Vec3 high = low;
@@ -124,10 +125,10 @@ void set_angular_velocity(WorldImpl& impl, BodyId body, math::Vec3 velocity) noe
 
 void add_force(WorldImpl&, BodyId, math::Vec3) noexcept {} // forces act during steps, which simulate nothing
 
-// The linear part of an impulse is exact (Δv = J / m); spin needs inertia, which the fake does not model.
+// The linear part of an impulse is exact (Δv = J / m); spin needs inertia, which the scripted world does not model.
 void add_impulse(WorldImpl& impl, BodyId body, math::Vec3 impulse) noexcept {
-    FakeBody& fake = impl.body(body);
-    fake.linear_velocity += impulse / fake.mass;
+    ScriptedBody& scripted = impl.body(body);
+    scripted.linear_velocity += impulse / scripted.mass;
 }
 
 void add_impulse_at(WorldImpl& impl, BodyId body, math::Vec3 impulse, math::Vec3) noexcept {
@@ -179,7 +180,7 @@ void set_linear_motor(WorldImpl& impl, ConstraintId constraint, const Motor& mot
     std::get<SixDofJoint>(impl.core.constraints[constraint].engine.joint).translation_motor = motor;
 }
 
-// Targets move nothing in the fake.
+// Targets move nothing in the scripted world.
 void set_hinge_target(WorldImpl&, ConstraintId, float) noexcept {}
 void set_rotation_target(WorldImpl&, ConstraintId, math::Quat) noexcept {}
 void set_angular_velocity_target(WorldImpl&, ConstraintId, math::Vec3) noexcept {}

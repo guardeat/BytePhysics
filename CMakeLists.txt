@@ -71,7 +71,7 @@ endfunction()
 if(BYTEE_PHYSICS_BUILD_JOLT)
     add_subdirectory(jolt)
 endif()
-add_subdirectory(fake)
+add_subdirectory(scripted)
 
 if(BYTEE_PHYSICS_BUILD_BENCHMARKS AND BYTEE_PHYSICS_BUILD_JOLT)
     add_subdirectory(benchmarks)

@@ -80,7 +80,7 @@ function(bytee_physics_add_format_targets)
         "${PROJECT_SOURCE_DIR}/include/*.hpp" "${PROJECT_SOURCE_DIR}/src/*.hpp" "${PROJECT_SOURCE_DIR}/src/*.cpp"
         "${PROJECT_SOURCE_DIR}/front/*.hpp" "${PROJECT_SOURCE_DIR}/front/*.cpp"
         "${PROJECT_SOURCE_DIR}/jolt/*.hpp" "${PROJECT_SOURCE_DIR}/jolt/*.cpp"
-        "${PROJECT_SOURCE_DIR}/fake/*.hpp" "${PROJECT_SOURCE_DIR}/fake/*.cpp"
+        "${PROJECT_SOURCE_DIR}/scripted/*.hpp" "${PROJECT_SOURCE_DIR}/scripted/*.cpp"
         "${PROJECT_SOURCE_DIR}/tests/*.hpp" "${PROJECT_SOURCE_DIR}/tests/*.cpp"
         "${PROJECT_SOURCE_DIR}/benchmarks/*.hpp" "${PROJECT_SOURCE_DIR}/benchmarks/*.cpp"
     )

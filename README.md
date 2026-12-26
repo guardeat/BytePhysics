@@ -3,8 +3,8 @@
 An engine-independent 3D physics API for the ByteEngine family in C++23 (namespace `bytee::physics`): a world of
 rigid bodies, shapes, constraints with motors, articulations (ragdolls), queries, contact events and a character
 controller. The engine behind it is chosen at build time: a program links `bytee::physics_jolt` (Jolt Physics) or
-`bytee::physics_fake` (scripted, for downstream logic tests). There is no virtual dispatch. The API depends only on
-[ByteMath](https://github.com/guardeat/ByteMath).
+`bytee::physics_scripted` (a test scripts its answers, for downstream logic tests). There is no virtual dispatch. The
+API depends only on [ByteMath](https://github.com/guardeat/ByteMath).
 
 ```cpp
 #include <bytee/physics/physics.hpp>
@@ -36,8 +36,8 @@ FetchContent_MakeAvailable(BytePhysics)        # or add_subdirectory(BytePhysics
 target_link_libraries(my_game PRIVATE bytee::physics_jolt)
 ```
 Link `bytee::physics` from libraries and exactly one implementation from executables. Tests that script the world
-include `<bytee/physics/fake.hpp>` and link `bytee::physics_fake`. ByteMath and Jolt are fetched when the project does
-not provide them; a `ByteMath` directory next to BytePhysics is used instead of fetching.
+include `<bytee/physics/scripted.hpp>` and link `bytee::physics_scripted`. ByteMath and Jolt are fetched when the
+project does not provide them; a `ByteMath` directory next to BytePhysics is used instead of fetching.
 
 ## Build, test, benchmark
 ```sh

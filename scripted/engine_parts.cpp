@@ -1,5 +1,5 @@
-// The fake engine: articulations, characters and queries — drives kept, characters moved exactly, queries answered
-// from the script (fake.hpp).
+// The scripted engine: articulations, characters and queries — drives kept, characters moved exactly, queries answered
+// from the script (scripted.hpp).
 
 #include "engine.hpp"
 #include "world_impl.hpp"
@@ -49,15 +49,15 @@ bool create_articulation(WorldImpl& impl, ArticulationId articulation, const Art
 void destroy_articulation(WorldImpl&, ArticulationId) noexcept {}
 
 void drive(WorldImpl& impl, ArticulationId articulation, std::span<const PartDrive> parts) noexcept {
-    FakeArticulation& fake = impl.core.articulations[articulation].engine;
-    std::ranges::copy(parts, fake.drives.begin());
-    ++fake.drive_count;
+    ScriptedArticulation& scripted = impl.core.articulations[articulation].engine;
+    std::ranges::copy(parts, scripted.drives.begin());
+    ++scripted.drive_count;
 }
 
 void teleport(WorldImpl& impl, ArticulationId articulation, std::span<const math::Transform> parts) noexcept {
     auto& record = impl.core.articulations[articulation];
     for (std::size_t i = 0; i < parts.size(); ++i) {
-        FakeBody& body = impl.body(record.parts[i]);
+        ScriptedBody& body = impl.body(record.parts[i]);
         body.transform = parts[i];
         body.linear_velocity = {};
         body.angular_velocity = {};
@@ -88,23 +88,26 @@ void create_character(WorldImpl& impl, CharacterId character, const CharacterDes
 void destroy_character(WorldImpl&, CharacterId) noexcept {}
 
 void move_character(WorldImpl& impl, CharacterId character, math::Vec3 desired_velocity, float seconds) noexcept {
-    FakeCharacter& fake = impl.core.characters[character].engine;
-    fake.velocity = desired_velocity;
-    fake.position += desired_velocity * seconds;
+    ScriptedCharacter& scripted = impl.core.characters[character].engine;
+    scripted.velocity = desired_velocity;
+    scripted.position += desired_velocity * seconds;
     place_body(impl, character);
 }
 
 CharacterState character(const WorldImpl& impl, CharacterId character) noexcept {
-    const FakeCharacter& fake = impl.core.characters[character].engine;
-    return {.position = fake.position, .rotation = fake.rotation, .velocity = fake.velocity, .ground = fake.ground};
+    const ScriptedCharacter& scripted = impl.core.characters[character].engine;
+    return {.position = scripted.position,
+            .rotation = scripted.rotation,
+            .velocity = scripted.velocity,
+            .ground = scripted.ground};
 }
 
 void set_character_transform(WorldImpl& impl, CharacterId character, math::Vec3 position,
                              math::Quat rotation) noexcept {
-    FakeCharacter& fake = impl.core.characters[character].engine;
-    fake.position = position;
-    fake.rotation = rotation;
-    fake.velocity = {};
+    ScriptedCharacter& scripted = impl.core.characters[character].engine;
+    scripted.position = position;
+    scripted.rotation = rotation;
+    scripted.velocity = {};
     place_body(impl, character);
 }
 

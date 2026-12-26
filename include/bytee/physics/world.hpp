@@ -1,7 +1,7 @@
 #pragma once
 
 // World: everything simulated together, stepped by its user. Declared here once and defined by the implementation
-// library the program links (bytee::physics_jolt, bytee::physics_fake; docs/architecture.md §4).
+// library the program links (bytee::physics_jolt, bytee::physics_scripted; docs/architecture.md §4).
 //
 //   physics::CollisionMatrix layers;
 //   const physics::Layer props = *layers.add("props");

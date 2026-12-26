@@ -70,16 +70,16 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
                                                                allocation/jolt_hooks.cpp)
 endif()
 
-bytee_physics_add_test_executable(bytee_physics_fake_allocation_tests
-    SOURCES allocation/test_fake_allocations.cpp
-    LIBRARIES bytee::physics_fake
+bytee_physics_add_test_executable(bytee_physics_scripted_allocation_tests
+    SOURCES allocation/test_scripted_allocations.cpp
+    LIBRARIES bytee::physics_scripted
 )
-target_sources(bytee_physics_fake_allocation_tests PRIVATE allocation/counting_allocator.cpp)
+target_sources(bytee_physics_scripted_allocation_tests PRIVATE allocation/counting_allocator.cpp)
 
-bytee_physics_add_test_executable(bytee_physics_fake_tests
+bytee_physics_add_test_executable(bytee_physics_scripted_tests
     SOURCES ${bytee_physics_contract_tests}
-            fake/test_script.cpp
-    LIBRARIES bytee::physics_fake
+            scripted/test_script.cpp
+    LIBRARIES bytee::physics_scripted
 )
 
 # Death tests: one program runs the case named by its argument, which must abort with the expected report. One ctest
@@ -87,7 +87,7 @@ bytee_physics_add_test_executable(bytee_physics_fake_tests
 # Asserts compile out without BYTEE_PHYSICS_ENABLE_ASSERTS, so the API's cases only exist in builds that have them;
 # assert_failure forces them on in its own file and runs everywhere.
 add_executable(bytee_physics_death_tests death/main.cpp death/assert_failure.cpp death/world_misuse.cpp)
-target_link_libraries(bytee_physics_death_tests PRIVATE bytee::physics_fake)
+target_link_libraries(bytee_physics_death_tests PRIVATE bytee::physics_scripted)
 bytee_physics_configure_target(bytee_physics_death_tests)
 
 function(bytee_physics_add_death_case name expected)

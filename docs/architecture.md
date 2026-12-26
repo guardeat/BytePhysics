@@ -21,7 +21,7 @@ bytee::math (ByteMath, sibling directory)
 bytee::physics          the API: descriptions, ids, errors, validation (no engine)
    ↑
 bytee::physics_jolt     the API implemented with Jolt Physics (Jolt private)     ─┐ a program links exactly one
-bytee::physics_fake     a scripted implementation for downstream logic tests     ─┘
+bytee::physics_scripted a scripted implementation for downstream logic tests     ─┘
 ```
 ```
 include/bytee/physics/
@@ -44,7 +44,7 @@ src/                engine-independent code: validation, errors, layers, shapes
 front/              the front-end: every World function, written once, compiled into each implementation;
                     engine.hpp, the engine functions an implementation supplies
 jolt/               bytee::physics_jolt: the engine functions on Jolt, private headers
-fake/               bytee::physics_fake: the engine functions, scripted; include/bytee/physics/fake.hpp
+scripted/           bytee::physics_scripted: the engine functions, scripted; include/bytee/physics/scripted.hpp
 tests/              doctest tests (contract tests run against each implementation), death tests
 benchmarks/         micro-benchmarks (Jolt)
 ```
@@ -78,7 +78,7 @@ implementation library. The front-end does everything that does not depend on th
 and the `detail::WorldCore` records (motion type, layer, user data, constraint counts, part refs, joint kinds), and
 error messages. It calls the **engine functions** (`front/engine.hpp`, namespace `detail::engine`) that each
 implementation defines next to its `detail::WorldImpl`, which holds a `WorldCore` whose records carry the engine's
-own data (`BodyRecord<JoltBody>`, ...). So the Jolt and fake worlds behave identically wherever the engine is not
+own data (`BodyRecord<JoltBody>`, ...). So the Jolt and scripted worlds behave identically wherever the engine is not
 involved, by construction. Implementations reach a world's `WorldImpl` through `detail::WorldAccess` (World's only
 friend). Libraries built on BytePhysics (ByteAnimation's `anim_physics`) link only
 `bytee::physics`; the **executable** links one implementation. Linking none is an undefined-symbol error, linking two
@@ -86,7 +86,7 @@ is a duplicate-symbol error — both at link time, never at run time.
 
 - Engine-independent work (validating descriptions, computing derived values) lives in `bytee::physics` and is called
   by every implementation, so behaviour that does not depend on the engine is identical.
-- `bytee::physics_fake` records what it is asked to do and returns what a test scripts (body transforms, contact
+- `bytee::physics_scripted` records what it is asked to do and returns what a test scripts (body transforms, contact
   events, query hits). Downstream libraries test their logic with it, exactly and without an engine.
 - The cost of the boundary is a direct (non-virtual) call; with LTO, small accessors inline.
 
@@ -130,8 +130,8 @@ const math::Transform where = world->transform(ball);
   into world-owned resources shared by id: `ConvexHull{ConvexHullId}` (`create_convex_hull` from points; any body,
   articulation part or query) and `Mesh{MeshId}` (`create_mesh` from vertices and triangles; static bodies only, never
   a query shape). A resource cannot be destroyed while bodies use it (counted in its record). `World::volume(shape)`
-  covers every shape (a hull's volume comes from cooking; flat hulls are refused); the fake approximates a hull's
-  volume by its points' bounding box. Later: compounds, heightfields.
+  covers every shape (a hull's volume comes from cooking; flat hulls are refused); the scripted implementation
+  approximates a hull's volume by its points' bounding box. Later: compounds, heightfields.
 - Motion types: static, kinematic (`move_kinematic(id, target, seconds)` sets the velocity that reaches the target in
   one step), dynamic. Mass is given (`std::optional<float> mass`, kg; inertia from the shape) or, when none,
   `density` × the shape's volume (computed once, in the API).
@@ -268,7 +268,7 @@ const physics::CharacterState state = world->character(player); // position, vel
   calls during a step.
 
 ## 14. Build and testing
-- CMake: `bytee::physics` (static library), `bytee::physics_jolt` and `bytee::physics_fake` (static libraries, each
+- CMake: `bytee::physics` (static library), `bytee::physics_jolt` and `bytee::physics_scripted` (static libraries, each
   linking `bytee::physics` publicly). ByteMath from `BYTEE_PHYSICS_BYTEMATH_DIR` (default: the
   sibling `../ByteMath`; without one, a pinned commit is fetched) unless a `bytee::math` target exists;
   Jolt fetched (pinned) unless a `Jolt` target exists.
@@ -277,10 +277,10 @@ const physics::CharacterState state = world->character(player); // position, vel
   harmless race in Jolt's debug-only mutex owner check.
 - Tests (doctest): **contract tests** (`tests/contract/`) — behaviour any implementation must have (ids, validation,
   capacities, stored state, the articulation contract) — compiled once per implementation; Jolt simulation tests
-  (`tests/jolt/`); the fake's scripting tests (`tests/fake/`); death tests for the asserts; zero-allocation tests
-  (`tests/allocation/`: operator new replaced, Jolt's allocation hooks counted) for per-frame calls on both
-  implementations.
-- The fake is scripted through `<bytee/physics/fake.hpp>` (`bytee::physics_fake` only): ray / shape-cast hits,
+  (`tests/jolt/`); the scripted implementation's tests (`tests/scripted/`); death tests for the asserts;
+  zero-allocation tests (`tests/allocation/`: operator new replaced, Jolt's allocation hooks counted) for per-frame
+  calls on both implementations.
+- Tests script a world through `<bytee/physics/scripted.hpp>` (`bytee::physics_scripted` only): ray / shape-cast hits,
   overlaps, contact events and ends for the next step, sleep, character ground; it records each articulation's last
   drive and counts drives, teleports and steps. Scripted answers
   are filtered like real ones (distance, destroyed bodies, `QueryFilter`).
@@ -292,7 +292,7 @@ const physics::CharacterState state = world->character(player); // position, vel
   skeleton (`RagdollDesc` stays in ByteAnimation: capsules from bones, limits, stiffness → part strength) and keeps
   its reactions. `PhysicsBackend`, `JoltWorld`, `JoltBackend` and `anim_physics_jolt` go away; games create a
   `physics::World` and pass it.
-- ByteAnimation's logic tests run on `bytee::physics_fake`; its Jolt-backed tests become BytePhysics tests or
+- ByteAnimation's logic tests run on `bytee::physics_scripted`; its Jolt-backed tests become BytePhysics tests or
   integration tests linking `bytee::physics_jolt`.
 - Samples: Ball Toss's balls, walls, contacts and movement use BytePhysics (no raw Jolt); contact events name the
   part a ball struck; foot placement can raycast the level.

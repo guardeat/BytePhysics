@@ -1,15 +1,15 @@
-// Scripting the fake implementation (fake.hpp).
+// Scripting a world (scripted.hpp).
 
 #include "world_impl.hpp"
 
 #include <bytee/physics/detail/world_core.hpp>
-#include <bytee/physics/fake.hpp>
+#include <bytee/physics/scripted.hpp>
 
 #include <algorithm>
 
 namespace bytee::physics {
 
-namespace fake {
+namespace scripted {
 
 namespace {
 
@@ -69,6 +69,6 @@ double simulated_seconds(const World& world) {
     return detail::WorldAccess::impl(world).seconds;
 }
 
-} // namespace fake
+} // namespace scripted
 
 } // namespace bytee::physics

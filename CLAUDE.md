@@ -25,7 +25,7 @@ optional.**
 
 ## Architecture rules (non-negotiable)
 1. Layering: `bytee::math` (ByteMath) ← `bytee::physics` (the API: descriptions, ids, validation; no engine) ←
-   one implementation (`bytee::physics_jolt`, or `bytee::physics_fake` for tests) ← user code. The API never
+   one implementation (`bytee::physics_jolt`, or `bytee::physics_scripted` for tests) ← user code. The API never
    includes an implementation; only `bytee::physics_jolt` knows Jolt.
 2. **The implementation is chosen at build time** (architecture §4): the API's classes are declared once and defined
    by exactly one implementation library; a program links one. **No virtual dispatch** in the API.
@@ -68,7 +68,7 @@ optional.**
 | contact event | two bodies touched during a step (`ContactEvent`) |
 | query | a question about the world without changing it: raycast, shape cast, overlap |
 | character | a capsule moved by the character controller (`CharacterId`): slides along walls, steps up |
-| implementation | the engine behind the API (`bytee::physics_jolt`, `bytee::physics_fake`) |
+| implementation | the engine behind the API (`bytee::physics_jolt`, `bytee::physics_scripted`) |
 
 ## Performance rules
 - No heap allocation, exceptions, RTTI or locks in per-frame calls (driving, reading, stepping, queries, contacts);

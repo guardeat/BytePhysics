@@ -1,5 +1,5 @@
 // Programmer errors on a world and its layers: each case must abort with an assert report (tests/CMakeLists.txt).
-// Runs on the fake implementation: the checks live in the API, the same for every implementation.
+// Runs on the scripted implementation: the checks live in the API, the same for every implementation.
 
 #include "cases.hpp"
 

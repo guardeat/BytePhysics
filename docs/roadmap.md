@@ -13,7 +13,7 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   from the sibling directory.
 - [x] **Step 2 — World core.** `ids.hpp`, `layers.hpp`, `WorldDesc`, `World::create` / `step`; the implementation
   libraries `bytee::physics_jolt` (Jolt fetched, pinned, optimized in Debug; the registry lease) and
-  `bytee::physics_fake`. Contract tests (creation, capacities, invalid descriptions) on both.
+  `bytee::physics_scripted`. Contract tests (creation, capacities, invalid descriptions) on both.
 - [x] **Step 3 — Bodies & shapes.** Sphere, box, capsule; static / kinematic / dynamic; transforms, velocities,
   impulses, materials, sleeping, user data. Tests: falling, resting, bouncing, layers that do not collide.
 - [x] **Step 4 — Queries.** Raycast (nearest, all), shape cast, overlap, `QueryFilter`.
@@ -23,8 +23,8 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 - [x] **Step 7 — Articulations.** `create_articulation`, batched `drive` / `read`, `teleport`, impulses, speed, sleep,
   `part_body`, contact events naming parts — ported from ByteAnimation's Jolt ragdoll store, with its tests.
 - [x] **Step 8 — Character controller.** Capsule mover: slide, step up, slopes, pushing dynamic bodies, grounded state.
-- [x] **Step 9 — Fake implementation, benchmarks, docs.** The scripted `bytee::physics_fake` complete, benchmarks
-  (step, articulation drive + read, queries, contacts), zero-allocation tests, README.
+- [x] **Step 9 — Scripted implementation, benchmarks, docs.** `bytee::physics_scripted` complete, benchmarks (step,
+  articulation drive + read, queries, contacts), zero-allocation tests, README.
 
 ## Hardening and additions (approved 2026-11-28)
 - [x] **Step 10 — One front-end.** Every `World` function written once in `front/` (validation, asserts, ids, records,
@@ -43,12 +43,12 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
 ## ByteAnimation migration (in ByteAnimation, after Step 7)
 - **M1** — `anim_physics` on `bytee::physics`: `PhysicalCharacter` over an articulation; `PhysicsBackend`,
   `JoltWorld`, `JoltBackend` and `anim_physics_jolt` removed.
-- **M2** — Tests: logic tests on `bytee::physics_fake`; Jolt integration tests on `bytee::physics_jolt`.
+- **M2** — Tests: logic tests on `bytee::physics_scripted`; Jolt integration tests on `bytee::physics_jolt`.
 - **M3** — Samples on BytePhysics (Ball Toss without raw Jolt; contacts name parts; foot placement raycasts).
 - **M4** — Docs: CLAUDE.md layering, architecture §10, glossary.
 
 ## Later
 - Compound shapes, heightfields
 - Per-pair contact filters
-- A second implementation (to prove engine independence beyond the fake)
+- A second implementation (to prove engine independence beyond the scripted one)
 - Packaging: `install()` + `find_package(BytePhysics)`
