@@ -33,26 +33,25 @@ float box_convex_radius(const Box& box) noexcept {
 }
 
 StackShape::StackShape(const JoltCore& core, const Shape& shape) noexcept {
+    const auto embed = [this](JPH::Shape& made) {
+        made.SetEmbedded();
+        shape_ = &made;
+    };
     std::visit(
-        [this, &core](const auto& api_shape) {
+        [this, &core, &embed](const auto& api_shape) {
             using ApiShape = std::decay_t<decltype(api_shape)>;
-            JPH::Shape* made = nullptr;
             if constexpr (std::is_same_v<ApiShape, Sphere>) {
-                made = &storage_.emplace<JPH::SphereShape>(api_shape.radius);
+                embed(storage_.emplace<JPH::SphereShape>(api_shape.radius));
             } else if constexpr (std::is_same_v<ApiShape, Box>) {
-                made = &storage_.emplace<JPH::BoxShape>(to_jolt(api_shape.half_extents), box_convex_radius(api_shape));
+                embed(storage_.emplace<JPH::BoxShape>(to_jolt(api_shape.half_extents), box_convex_radius(api_shape)));
             } else if constexpr (std::is_same_v<ApiShape, Capsule>) {
-                made = &storage_.emplace<JPH::CapsuleShape>(api_shape.half_height, api_shape.radius);
+                embed(storage_.emplace<JPH::CapsuleShape>(api_shape.half_height, api_shape.radius));
             } else if constexpr (std::is_same_v<ApiShape, ConvexHull>) {
                 shape_ = core.convex_hulls[api_shape.hull].engine.shape.GetPtr();
-                return;
             } else {
                 static_assert(std::is_same_v<ApiShape, Mesh>);
                 shape_ = core.meshes[api_shape.mesh].engine.shape.GetPtr(); // never a query shape (asserted)
-                return;
             }
-            made->SetEmbedded();
-            shape_ = made;
         },
         shape);
 }

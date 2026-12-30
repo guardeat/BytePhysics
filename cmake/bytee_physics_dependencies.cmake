@@ -47,8 +47,8 @@ endfunction()
 
 # Jolt Physics for bytee::physics_jolt (linked privately). Built with its own CMake: no tools, tests, GPU compute,
 # debug renderer or profiler; floating-point exception traps off (they would fire in other code running during a
-# step); its own warning flags off (third-party code); its headers are SYSTEM includes for our targets. Single
-# precision (jolt/jolt.hpp refuses a double-precision build).
+# step); the same MSVC runtime library as everything else; its own warning flags off (third-party code); its headers
+# are SYSTEM includes for our targets. Single precision (jolt/jolt.hpp refuses a double-precision build).
 function(bytee_physics_fetch_jolt)
     if(TARGET Jolt)
         return()
@@ -56,6 +56,7 @@ function(bytee_physics_fetch_jolt)
     foreach(option IN ITEMS ENABLE_ALL_WARNINGS OVERRIDE_CXX_FLAGS INTERPROCEDURAL_OPTIMIZATION
                             FLOATING_POINT_EXCEPTIONS_ENABLED DEBUG_RENDERER_IN_DEBUG_AND_RELEASE
                             PROFILER_IN_DEBUG_AND_RELEASE ENABLE_OBJECT_STREAM ENABLE_INSTALL GENERATE_DEBUG_SYMBOLS
+                            USE_STATIC_MSVC_RUNTIME_LIBRARY
                             JPH_USE_DX12 JPH_USE_VK JPH_USE_MTL JPH_USE_CPU_COMPUTE
                             TARGET_UNIT_TESTS TARGET_HELLO_WORLD TARGET_PERFORMANCE_TEST TARGET_SAMPLES TARGET_VIEWER)
         set(${option} OFF CACHE BOOL "" FORCE)
@@ -68,9 +69,11 @@ function(bytee_physics_fetch_jolt)
         set(CMAKE_CXX_ARCHIVE_APPEND "<CMAKE_AR> Sq <TARGET> <LINK_FLAGS> <OBJECTS>")
         set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> -no_warning_for_no_symbols -c <TARGET>")
     endif()
-    # Jolt is optimized in Debug too (below): MSVC refuses /O2 with the runtime checks, so they are dropped for Jolt
-    # only (this function's scope).
-    string(REPLACE "/RTC1" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    # Jolt is optimized in Debug too (below): MSVC refuses /O2 with the runtime checks and warns when it overrides
+    # /Od and /Ob0, so all three are dropped for Jolt only (this function's scope).
+    foreach(flag IN ITEMS /RTC1 /Od /Ob0)
+        string(REPLACE "${flag}" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    endforeach()
     FetchContent_Declare(jolt
         URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.6.0.tar.gz
         URL_HASH SHA256=6e069ee0172478cc78182047aac87e5310ba14a67a53348ae14cc37801fd3f8e
