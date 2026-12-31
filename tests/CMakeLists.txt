@@ -12,7 +12,8 @@ function(bytee_physics_add_test_executable name)
         # contract/test_world.cpp -> <name>.contract.test_world
         string(REGEX REPLACE "\\.cpp$" "" stem "${source}")
         string(REPLACE "/" "." stem "${stem}")
-        add_test(NAME ${name}.${stem} COMMAND ${name} "--source-file=*${source}")
+        string(REPLACE "/" "?" pattern "${source}") # any character: compilers write the directories with / or \\
+        add_test(NAME ${name}.${stem} COMMAND ${name} "--source-file=*${pattern}")
         # A filter that selects nothing would pass silently.
         set_tests_properties(${name}.${stem} PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
         if(BYTEE_PHYSICS_SANITIZE STREQUAL "thread")

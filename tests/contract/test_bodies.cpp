@@ -91,6 +91,21 @@ TEST_CASE("A kinematic body moved by move_kinematic is at its target after the s
     CHECK(math::approx_equal(world.transform(platform).translation, target.translation, 1e-4f));
 }
 
+TEST_CASE("A turned kinematic body turns on to its target, and stays when it is there") {
+    physics::World world = *physics::World::create();
+    const auto turned = [](float angle) { return math::from_axis_angle({0.0f, 1.0f, 0.0f}, angle); };
+    const physics::BodyId platform = *world.create_body(
+        {.shape = physics::Box{}, .transform = {.rotation = turned(1.0f)}, .motion = physics::MotionType::Kinematic});
+    const auto angle_to = [&](math::Quat rotation) {
+        return math::length((world.transform(platform).rotation * math::conjugate(rotation)).xyz());
+    };
+    for (const float angle : {1.0f, 1.1f, 1.2f, 1.2f, 0.7f}) {
+        world.move_kinematic(platform, {.rotation = turned(angle)}, 1.0f / 60.0f);
+        world.step(1.0f / 60.0f);
+        CHECK(angle_to(turned(angle)) < 1e-3f);
+    }
+}
+
 TEST_CASE("Static bodies are never asleep") {
     physics::World world = *physics::World::create();
     const physics::BodyId wall = *world.create_body({.motion = physics::MotionType::Static});

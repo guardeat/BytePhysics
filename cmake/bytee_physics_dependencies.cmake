@@ -21,6 +21,8 @@ function(bytee_physics_fetch_doctest)
     FetchContent_MakeAvailable(doctest)
     add_library(bytee_physics_doctest INTERFACE)
     target_include_directories(bytee_physics_doctest SYSTEM INTERFACE "${doctest_SOURCE_DIR}")
+    # doctest only declares std::ostream by default, which MSVC's standard library does not get along with.
+    target_compile_definitions(bytee_physics_doctest INTERFACE DOCTEST_CONFIG_USE_STD_HEADERS)
 endfunction()
 
 # ByteMath: header-only, from BYTEE_PHYSICS_BYTEMATH_DIR (the sibling directory, when there is one) or else fetched,
@@ -75,8 +77,8 @@ function(bytee_physics_fetch_jolt)
         string(REPLACE "${flag}" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
     endforeach()
     FetchContent_Declare(jolt
-        URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.6.0.tar.gz
-        URL_HASH SHA256=6e069ee0172478cc78182047aac87e5310ba14a67a53348ae14cc37801fd3f8e
+        URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.7.0.tar.gz
+        URL_HASH SHA256=9a0a405f2375dc4bd9f72486c56e1cbc7794c6a62e42fc48fadea45dfc93dacc
         SOURCE_SUBDIR Build
         SYSTEM
     )
