@@ -50,11 +50,11 @@ public:
 
     void AddHit(const JPH::RayCastResult& result) override {
         const Hit hit = ray_hit(impl_, ray_, result, max_distance_);
-        const auto kept = hits_.first(count_);
-        const auto position = std::ranges::upper_bound(kept, hit.distance, {}, &Hit::distance);
+        const auto kept_end = hits_.begin() + static_cast<std::ptrdiff_t>(count_);
+        const auto position = std::ranges::upper_bound(hits_.begin(), kept_end, hit.distance, {}, &Hit::distance);
         if (count_ < hits_.size()) {
             ++count_;
-        } else if (position == kept.end()) {
+        } else if (position == kept_end) {
             return;
         }
         std::shift_right(position, hits_.begin() + static_cast<std::ptrdiff_t>(count_), 1);
