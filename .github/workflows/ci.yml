@@ -14,18 +14,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One preset: GitHub has few Macs, and every preset is run on one before a push.
   macos:
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        preset: [debug, release, asan]
-    name: macOS ${{ matrix.preset }}
+    name: macOS release
     steps:
       - uses: actions/checkout@v5
-      - run: cmake --preset ${{ matrix.preset }}
-      - run: cmake --build --preset ${{ matrix.preset }} --parallel
-      - run: ctest --preset ${{ matrix.preset }}
+      - run: cmake --preset release
+      - run: cmake --build --preset release --parallel
+      - run: ctest --preset release
 
   linux:
     runs-on: ubuntu-latest
