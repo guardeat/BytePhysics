@@ -61,15 +61,22 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
 endif()
 
 # Zero-allocation tests replace the global operator new (allocation/counting_allocator.cpp) and count Jolt's
-# allocation hooks (allocation/jolt_hooks.cpp, which links Jolt): added outside the per-file ctest entries, so the
+# allocation hooks (allocation/jolt_hooks.cpp, which includes it): added outside the per-file ctest entries, so the
 # replacement never affects the other tests.
 if(BYTEE_PHYSICS_BUILD_JOLT)
     bytee_physics_add_test_executable(bytee_physics_jolt_allocation_tests
         SOURCES allocation/test_jolt_allocations.cpp
-        LIBRARIES bytee::physics_jolt Jolt
+        LIBRARIES bytee::physics_jolt
     )
     target_sources(bytee_physics_jolt_allocation_tests PRIVATE allocation/counting_allocator.cpp
                                                                allocation/jolt_hooks.cpp)
+    # Compiled like Jolt; the implementation already links it (named twice, the linker warns).
+    target_include_directories(bytee_physics_jolt_allocation_tests SYSTEM PRIVATE
+        $<TARGET_PROPERTY:Jolt,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_definitions(bytee_physics_jolt_allocation_tests PRIVATE
+        $<TARGET_PROPERTY:Jolt,INTERFACE_COMPILE_DEFINITIONS>)
+    target_compile_options(bytee_physics_jolt_allocation_tests PRIVATE
+        $<TARGET_PROPERTY:Jolt,INTERFACE_COMPILE_OPTIONS>)
 endif()
 
 bytee_physics_add_test_executable(bytee_physics_scripted_allocation_tests

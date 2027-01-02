@@ -18,7 +18,7 @@ add_library(bytee_physics_jolt STATIC
     step_jobs.cpp
     world.cpp
 )
-add_library(bytee::physics_jolt ALIAS bytee_physics_jolt)
+bytee_physics_add_implementation(bytee::physics_jolt bytee_physics_jolt)
 target_link_libraries(bytee_physics_jolt PUBLIC bytee::physics PRIVATE Jolt)
 bytee_physics_add_front(bytee_physics_jolt)
 bytee_physics_configure_target(bytee_physics_jolt)

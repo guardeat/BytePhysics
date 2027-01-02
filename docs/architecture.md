@@ -283,6 +283,8 @@ const physics::CharacterState state = world->character(player); // position, vel
   calls during a step.
 
 ## 14. Build and testing
+- An implementation is linked whole, so a program lists its libraries in any order: linkers that read static libraries
+  once, in order (GNU ld), would else miss what a library further back asks of it.
 - CMake: `bytee::physics` (static library), `bytee::physics_jolt` and `bytee::physics_scripted` (static libraries, each
   linking `bytee::physics` publicly). ByteMath from `BYTEE_PHYSICS_BYTEMATH_DIR` (default: the
   sibling `../ByteMath`; without one, a pinned commit is fetched) unless a `bytee::math` target exists;

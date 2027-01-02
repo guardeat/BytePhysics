@@ -67,6 +67,14 @@ function(bytee_physics_add_front target)
     target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/front")
 endfunction()
 
+# Publishes an implementation under `name`, linked whole: it defines what bytee::physics only declares, so a library may
+# need it that stands behind it on the command line, where GNU ld would no longer look.
+function(bytee_physics_add_implementation name target)
+    add_library(${target}_whole INTERFACE)
+    target_link_libraries(${target}_whole INTERFACE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${target}>")
+    add_library(${name} ALIAS ${target}_whole)
+endfunction()
+
 # The implementations: a program links exactly one (docs/architecture.md §4).
 if(BYTEE_PHYSICS_BUILD_JOLT)
     add_subdirectory(jolt)
