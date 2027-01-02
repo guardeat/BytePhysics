@@ -37,6 +37,7 @@ include/bytee/physics/
   query.hpp         Hit, LayerMask, QueryFilter
   contact.hpp       ContactEvent
   character.hpp     CharacterDesc, CharacterState
+  parallel_for.hpp  ParallelLoops, ParallelFor: the program's threads, lent to a step
   world.hpp         WorldDesc, World
   fixed_stepper.hpp FixedStepper: fixed steps from frame times
   detail/           internals implementations need: validation, SlotMap, WorldCore (records), WorldAccess
@@ -103,8 +104,9 @@ auto world = physics::World::create({.gravity = {0.0f, -9.81f, 0.0f}, .layers = 
 world->step(1.0f / 60.0f);
 ```
 - `WorldDesc`: gravity, collision matrix, capacities (bodies, constraints, contact events per step, body pairs),
-  worker threads for the step (0: the caller's thread only).
-- `step(seconds)` advances the simulation; afterwards `contacts()` lists what touched during it (§9).
+  the most threads a step uses (4).
+- `step(seconds)`, or `step(seconds, jobs)` on the program's threads (§12), advances the simulation; afterwards
+  `contacts()` lists what touched during it (§9).
 - Fixed steps: `FixedStepper` (header-only, any implementation) turns frame times into fixed steps —
   `advance(frame_seconds, [&](float dt) { drive...; world.step(dt); read contacts...; })` or `advance(world, seconds)` —
   carrying the leftover over, capping catch-up steps per frame (the backlog of a hitch is dropped), and giving
@@ -214,7 +216,7 @@ for (const physics::ContactEvent& contact : world->contacts()) {
 - Contact events: bodies that started touching during the last step, with the closing speed at first touch — what a
   game turns into hits, sounds or damage. Contacts within one articulation are not reported. Events are collected
   inside the step (thread-safely, into the capacity set at creation) and read afterwards; no user code runs during a
-  step. Pairs that stopped touching are reported too (`contact_ends()`, `ContactEnd`); Jolt names only the bodies' ids
+  step (but the `parallel_for` that carries it, §12). Pairs that stopped touching are reported too (`contact_ends()`, `ContactEnd`); Jolt names only the bodies' ids
   then, so the Jolt implementation keeps a `JoltBodyIndex` (Jolt id with its sequence number → `BodyId`) and a body
   destroyed while touching reports no end. Beyond `WorldCapacity::contact_events` of either kind, events are dropped
   and counted (`dropped_contacts()`). Events are per touching pair of shapes (a body crossing a mesh touches its
@@ -223,7 +225,7 @@ for (const physics::ContactEvent& contact : world->contacts()) {
   never pushing them; queries skip them unless `QueryFilter::sensors`; `is_sensor(id)`.
 
 ## 10. Jolt implementation (`bytee::physics_jolt`)
-- One `JPH::PhysicsSystem` per `World`, Jolt's temp allocator and job system sized from the `WorldDesc`.
+- One `JPH::PhysicsSystem` per `World`, Jolt's temp allocator sized from the `WorldDesc`.
 - Jolt's process-wide registry (allocator hooks, factory, type registration) is initialized by the first `World` and
   released by the last, through a reference-counted lease — the only global state, never visible in the API.
 - Layers map to Jolt object layers; the collision matrix becomes Jolt's object-layer pair filter; static and moving
@@ -258,8 +260,21 @@ const physics::CharacterState state = world->character(player); // position, vel
 
 ## 12. Threading
 - A `World` is used by one thread at a time; different worlds are independent.
-- `step` may use worker threads (`WorldDesc::threads`); every other call happens outside `step`.
-- Single-threaded steps are deterministic for the same inputs and build.
+- **The world has no threads.** Only `step` uses more than its caller's, and only when the program lends them:
+  `world.step(dt, jobs)`, where `jobs` is anything with `parallel_for(count, range_size, function)` (`ParallelLoops`),
+  such as ByteRuntime's `JobPool`. So physics and the rest of the program take turns on one set of threads. Passed per
+  step: the world keeps no reference to it.
+- A step takes one thread more per 200 moving bodies, up to `WorldDesc::threads` (4). Measured: with fewer bodies, waking
+  a thread costs more than it saves, and four threads are about as fast as any number up to some thousands of bodies. So
+  a program can always pass its pool; a small scene steps on its caller alone.
+- Bodies move exactly alike with any number of threads, for the same inputs and build; only the order of `contacts()`
+  may differ.
+- Jolt splits a step into jobs that wait for each other and start new ones; a loop has no such thing. So **one loop
+  spans the whole step** (`jolt/step_jobs.hpp`): the thread that comes first takes the step, the others do the jobs that
+  come up, sleeping while there are none. Whoever waits for jobs does those nobody has taken, so no helper is ever
+  needed: a loop that runs everything on its caller, as a busy pool's does, only makes the step slower. This is why one
+  `parallel_for` is all a program has to give.
+- The threads a step takes belong to it until it is over. Measurements: `bytee_runtime_physics_benchmarks` in ByteRuntime.
 
 ## 13. Errors
 - `Result<T>` = `std::expected<T, Error>`; `Error { ErrorCode code; std::string message; }`; codes:
@@ -284,7 +299,7 @@ const physics::CharacterState state = world->character(player); // position, vel
   overlaps, contact events and ends for the next step, sleep, character ground; it records each articulation's last
   drive and counts drives, teleports and steps. Scripted answers
   are filtered like real ones (distance, destroyed bodies, `QueryFilter`).
-- Benchmarks (`bytee_physics_benchmarks [--quick]`, run quick in ctest): stepping N bodies (1 and 4 threads),
+- Benchmarks (`bytee_physics_benchmarks [--quick]`, run quick in ctest): stepping N bodies,
   articulation drive + read and whole frames per character, each query kind, contact collection per event.
 
 ## 15. ByteAnimation on BytePhysics

@@ -22,14 +22,6 @@ std::size_t temp_memory_bytes(const WorldCapacity& capacity) noexcept {
     return std::max(k_minimum, (std::size_t{capacity.bodies} + capacity.contact_constraints) * k_per_item);
 }
 
-std::unique_ptr<JPH::JobSystem> make_job_system(std::uint32_t threads) {
-    if (threads == 0) {
-        return std::make_unique<JPH::JobSystemSingleThreaded>(JPH::cMaxPhysicsJobs);
-    }
-    return std::make_unique<JPH::JobSystemThreadPool>(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers,
-                                                      static_cast<int>(threads));
-}
-
 // Jolt's collision detection is tuned for steps up to 1/60 s; longer steps are split into collision sub-steps.
 int collision_steps(float seconds) noexcept {
     constexpr float k_max_collision_step = 1.0f / 60.0f;
@@ -41,7 +33,7 @@ int collision_steps(float seconds) noexcept {
 WorldImpl::WorldImpl(const WorldDesc& desc)
     : object_pairs(desc.layers)
     , temp_allocator(temp_memory_bytes(desc.capacity))
-    , job_system(make_job_system(desc.threads))
+    , step_jobs(desc.threads)
     , body_index(desc.capacity.bodies)
     , contacts(core.bodies, body_index, desc.capacity.contact_events) // binds to core.bodies (constructed below)
     , core(desc) {
@@ -66,7 +58,7 @@ std::unique_ptr<WorldImpl> create_world(const WorldDesc& desc) {
     return std::make_unique<WorldImpl>(desc);
 }
 
-void step(WorldImpl& impl, float seconds) {
+void step(WorldImpl& impl, float seconds, const ParallelFor& parallel_for) {
     // Bodies added one at a time leave the broad phase unbalanced; rebuilding it is worth it after many additions,
     // not every step.
     constexpr std::uint32_t k_rebuild_after = 64;
@@ -75,8 +67,10 @@ void step(WorldImpl& impl, float seconds) {
         impl.bodies_added = 0;
     }
     impl.contacts.begin_step();
-    [[maybe_unused]] const JPH::EPhysicsUpdateError errors =
-        impl.system.Update(seconds, collision_steps(seconds), &impl.temp_allocator, impl.job_system.get());
+    [[maybe_unused]] JPH::EPhysicsUpdateError errors = JPH::EPhysicsUpdateError::None;
+    impl.step_jobs.run(parallel_for, impl.system.GetNumActiveBodies(JPH::EBodyType::RigidBody), [&] {
+        errors = impl.system.Update(seconds, collision_steps(seconds), &impl.temp_allocator, &impl.step_jobs);
+    });
     BYTEE_PHYSICS_ASSERT(errors == JPH::EPhysicsUpdateError::None,
                          "the step ran out of capacity (Jolt error bits {:#x}): raise WorldDesc::capacity",
                          static_cast<unsigned>(errors));

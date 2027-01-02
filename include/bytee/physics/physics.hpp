@@ -12,6 +12,7 @@
 #include <bytee/physics/fixed_stepper.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
+#include <bytee/physics/parallel_for.hpp>
 #include <bytee/physics/query.hpp>
 #include <bytee/physics/shapes.hpp>
 #include <bytee/physics/world.hpp>

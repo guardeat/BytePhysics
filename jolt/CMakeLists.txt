@@ -15,14 +15,15 @@ add_library(bytee_physics_jolt STATIC
     registry.cpp
     resources.cpp
     shapes.cpp
+    step_jobs.cpp
     world.cpp
 )
 add_library(bytee::physics_jolt ALIAS bytee_physics_jolt)
 target_link_libraries(bytee_physics_jolt PUBLIC bytee::physics PRIVATE Jolt)
 bytee_physics_add_front(bytee_physics_jolt)
 bytee_physics_configure_target(bytee_physics_jolt)
-# Jolt is built without RTTI, which UBSan's vptr check needs for every polymorphic type it sees (GCC: undefined
-# typeinfo when linking). Only this check, only here.
+# Jolt is built without RTTI: a class derived from one of Jolt's cannot have it either (undefined typeinfo when linking),
+# and UBSan's vptr check, which needs it, is off. Only here.
 if(NOT MSVC)
-    target_compile_options(bytee_physics_jolt PRIVATE -fno-sanitize=vptr)
+    target_compile_options(bytee_physics_jolt PRIVATE -fno-rtti -fno-sanitize=vptr)
 endif()

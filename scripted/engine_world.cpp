@@ -30,7 +30,7 @@ std::unique_ptr<WorldImpl> create_world(const WorldDesc& desc) {
     return std::make_unique<WorldImpl>(desc);
 }
 
-void step(WorldImpl& impl, float seconds) {
+void step(WorldImpl& impl, float seconds, const ParallelFor& /*parallel_for*/) {
     // Kinematic bodies arrive where they were sent; everything else stays as it was told.
     impl.core.bodies.for_each([](auto& record) {
         if (record.engine.kinematic_target) {

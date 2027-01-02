@@ -23,8 +23,8 @@ Result<void> validate(const WorldDesc& desc) {
                           "events {})",
                           capacity.bodies, capacity.body_pairs, capacity.contact_constraints, capacity.contact_events);
     }
-    if (desc.threads > World::k_max_threads) {
-        return make_error(ErrorCode::InvalidArgument, "{} threads: a world uses at most {}", desc.threads,
+    if (desc.threads == 0 || desc.threads > World::k_max_threads) {
+        return make_error(ErrorCode::InvalidArgument, "{} threads: a step uses 1 to {}", desc.threads,
                           World::k_max_threads);
     }
     return {};

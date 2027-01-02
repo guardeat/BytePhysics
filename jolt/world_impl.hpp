@@ -7,10 +7,10 @@
 #include "layer_filters.hpp"
 #include "records.hpp"
 #include "registry.hpp"
+#include "step_jobs.hpp"
 
 #include <bytee/physics/world.hpp>
 
-#include <Jolt/Core/JobSystem.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyID.h>
 #include <Jolt/Physics/Constraints/SixDOFConstraint.h>
@@ -18,7 +18,6 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Ragdoll/Ragdoll.h>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <vector>
 
@@ -30,7 +29,7 @@ struct WorldImpl {
     ObjectVsBroadPhaseFilter object_vs_broad_phase;
     ObjectPairFilter object_pairs;
     JPH::TempAllocatorImpl temp_allocator;
-    std::unique_ptr<JPH::JobSystem> job_system;
+    StepJobs step_jobs;
     JoltBodyIndex body_index;
     ContactCollector contacts; // before the system: it refers to the collector until it goes
     JPH::PhysicsSystem system;

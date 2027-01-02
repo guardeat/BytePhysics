@@ -6,6 +6,7 @@
 
 #include "allocation/allocation_counter.hpp"
 #include "allocation/jolt_hooks.hpp"
+#include "support/loops.hpp"
 #include "support/ragdoll.hpp"
 #include "support/resources.hpp"
 #include "support/scene.hpp"
@@ -132,4 +133,25 @@ TEST_CASE("Queries allocate nothing") {
     };
     CHECK(allocations_of(queries) == 0);
     CHECK(jolt_allocations_of(queries) == 0);
+}
+
+TEST_CASE("Sharing a step's work allocates nothing either") {
+    bytee::tests::SerialLoops jobs; // on this thread alone: the counters are per thread
+    physics::World world = *physics::World::create();
+    bytee::tests::count_jolt_allocations();
+    for (int i = 0; i < 1000; ++i) { // enough to be worth several threads
+        static_cast<void>(world.create_body({.transform = {.translation = {2.0f * static_cast<float>(i % 32), 100.0f,
+                                                                           2.0f * static_cast<float>(i / 32)}}}));
+    }
+    world.step(k_step, jobs);
+    constexpr int k_steps = 30;
+    std::size_t jolt = 0;
+    CHECK(allocations_of([&] {
+              jolt = jolt_allocations_of([&] {
+                  for (int i = 0; i < k_steps; ++i) {
+                      world.step(k_step, jobs);
+                  }
+              });
+          }) == 0);
+    CHECK(jolt <= 2 * k_steps); // the broad phase's node lists, as above
 }

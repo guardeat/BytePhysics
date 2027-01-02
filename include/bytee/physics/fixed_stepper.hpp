@@ -64,8 +64,8 @@ public:
     }
 
     // Steps `world` alone.
-    std::uint32_t advance(World& world, float seconds) {
-        return advance(seconds, [&world](float step) { world.step(step); });
+    std::uint32_t advance(World& world, float seconds, const ParallelFor& parallel_for = {}) {
+        return advance(seconds, [&](float step) { world.step(step, parallel_for); });
     }
 
     // How far into the next step the leftover reaches, in [0, 1): the weight of the newest state when blending the

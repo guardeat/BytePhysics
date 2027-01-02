@@ -23,7 +23,7 @@ namespace engine {
 
 // World.
 [[nodiscard]] std::unique_ptr<WorldImpl> create_world(const WorldDesc& desc);
-void step(WorldImpl& impl, float seconds);
+void step(WorldImpl& impl, float seconds, const ParallelFor& parallel_for);
 [[nodiscard]] math::Vec3 gravity(const WorldImpl& impl) noexcept;
 void set_gravity(WorldImpl& impl, math::Vec3 gravity) noexcept;
 [[nodiscard]] std::span<const ContactEvent> contacts(const WorldImpl& impl) noexcept;

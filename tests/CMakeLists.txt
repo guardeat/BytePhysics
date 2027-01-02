@@ -23,10 +23,10 @@ function(bytee_physics_add_test_executable name)
     endforeach()
 endfunction()
 
-# The API on its own: errors, the assert macro, ids, layers, shapes, SlotMap, FixedStepper.
+# The API on its own: errors, the assert macro, ids, layers, shapes, SlotMap, FixedStepper, ParallelFor.
 bytee_physics_add_test_executable(bytee_physics_api_tests
     SOURCES test_config.cpp test_config_disabled.cpp test_error.cpp test_fixed_stepper.cpp test_ids.cpp test_layers.cpp
-            test_shapes.cpp test_slot_map.cpp
+            test_parallel_for.cpp test_shapes.cpp test_slot_map.cpp
     LIBRARIES bytee::physics
 )
 
@@ -55,6 +55,7 @@ if(BYTEE_PHYSICS_BUILD_JOLT)
                 jolt/test_resources_simulated.cpp
                 jolt/test_runtime_changes.cpp
                 jolt/test_sensors_and_ends.cpp
+                jolt/test_shared_threads.cpp
         LIBRARIES bytee::physics_jolt
     )
 endif()

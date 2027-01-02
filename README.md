@@ -21,7 +21,7 @@ const physics::BodyId ball = *world.create_body({.shape = physics::Sphere{.radiu
                                                  .transform = {.translation = {0, 2, 0}},
                                                  .layer = props, .mass = 0.45f,
                                                  .material = {.restitution = 0.6f}});
-world.step(1.0f / 60.0f);
+world.step(1.0f / 60.0f); // or step(1.0f / 60.0f, jobs): on your job pool, anything with a parallel_for
 for (const physics::ContactEvent& contact : world.contacts()) { /* contact.closing_speed, contact.part_a, ... */ }
 ```
 

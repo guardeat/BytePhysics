@@ -8,7 +8,7 @@
 //   physics::Result<physics::World> world = physics::World::create({.layers = layers});
 //   world->step(1.0f / 60.0f);
 //
-// A world is used by one thread at a time; its step may use worker threads internally (WorldDesc::threads).
+// A world is used by one thread at a time; its step may share the program's threads, world.step(seconds, jobs).
 
 #include <bytee/math/transform.hpp>
 #include <bytee/math/vec.hpp>
@@ -20,6 +20,7 @@
 #include <bytee/physics/error.hpp>
 #include <bytee/physics/ids.hpp>
 #include <bytee/physics/layers.hpp>
+#include <bytee/physics/parallel_for.hpp>
 #include <bytee/physics/query.hpp>
 #include <bytee/physics/shapes.hpp>
 
@@ -48,7 +49,9 @@ struct WorldDesc {
     math::Vec3 gravity{0.0f, -9.81f, 0.0f}; // m/s²
     CollisionMatrix layers;
     WorldCapacity capacity;
-    std::uint32_t threads = 0; // worker threads for a step; 0: the caller's thread only
+    // The most threads a step uses, its caller's included, when it is given any (World::step). More than a few pay off
+    // only with thousands of moving bodies. 1: always the caller's alone.
+    std::uint32_t threads = 4;
 };
 
 namespace detail {
@@ -58,13 +61,13 @@ struct WorldAccess; // how implementations reach a world's WorldImpl (detail/wor
 
 class World {
 public:
-    static constexpr std::uint32_t k_max_threads = 64;
+    static constexpr std::uint32_t k_max_threads = 32;
 
 private:
     std::unique_ptr<detail::WorldImpl> impl_;
 
 public:
-    // ErrorCode::InvalidArgument for a description no world can have (a zero capacity, too many threads, a
+    // ErrorCode::InvalidArgument for a description no world can have (a zero capacity, no or too many threads, a
     // non-finite gravity).
     [[nodiscard]] static Result<World> create(const WorldDesc& desc = {});
 
@@ -76,7 +79,11 @@ public:
 
     // Advances the simulation by `seconds` (> 0, asserted). Running out of a capacity during the step (body pairs,
     // contact constraints) is a configuration error: asserted, and some contacts are dropped.
-    void step(float seconds);
+    //
+    // `parallel_for`: the program's threads; pass a job pool as it is. The step takes up to WorldDesc::threads of them,
+    // none when few bodies move, and keeps them until it is over. Without it, the step runs on its caller alone; bodies
+    // end up in the same places either way.
+    void step(float seconds, const ParallelFor& parallel_for = {});
 
     [[nodiscard]] math::Vec3 gravity() const noexcept;
     void set_gravity(math::Vec3 gravity) noexcept;

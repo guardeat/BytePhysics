@@ -37,7 +37,7 @@ optional.**
    `CharacterId`), never pointers into the engine. A stale id is a programmer error (asserted, generation-checked).
 6. **SI units, ByteMath conventions**: meters, kilograms, seconds, radians; right-handed, Y up. Single precision.
 7. **No user callbacks during a step.** What happened in a step (contacts) is read afterwards; a world is used by one
-   thread at a time, and its step may use worker threads internally.
+   thread at a time, and its step may share the program's (`step(seconds, jobs)`). The world starts none.
 8. Data errors (an impossible description, a full world) return `Result<T>` (`std::expected<T, Error>`); programmer
    errors (stale ids, sizes that disagree) assert.
 
@@ -74,7 +74,8 @@ optional.**
 - No heap allocation, exceptions, RTTI or locks in per-frame calls (driving, reading, stepping, queries, contacts);
   capacities are set when the world is created. One accepted exception (2026-11-28, architecture §10): Jolt's broad
   phase allocates its tree-update node list through Jolt's allocator during steps that moved bodies (≤ 2 blocks per
-  step); the zero-allocation tests bound it.
+  step); the zero-allocation tests bound it. And a step on several threads may lock, to hand out its jobs and put
+  threads without one to sleep.
 - One call per articulation per frame to drive it and one to read it (spans of parts), never one per part.
 - Asserts compile out in Release. Release builds use LTO (it inlines across the API / implementation boundary).
 - Measure before and after optimizations that complicate code; keep benchmarks in `benchmarks/`.

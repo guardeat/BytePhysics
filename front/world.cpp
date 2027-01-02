@@ -22,9 +22,9 @@ World::World(World&& other) noexcept = default;
 World& World::operator=(World&& other) noexcept = default;
 World::~World() = default;
 
-void World::step(float seconds) {
+void World::step(float seconds, const ParallelFor& parallel_for) {
     detail::assert_step(seconds);
-    detail::engine::step(*impl_, seconds);
+    detail::engine::step(*impl_, seconds, parallel_for);
 }
 
 math::Vec3 World::gravity() const noexcept {

@@ -1,5 +1,6 @@
 // Jolt: contact events — reported once when bodies start touching, with the closing speed at first touch.
 
+#include "support/loops.hpp"
 #include "support/scene.hpp"
 
 #include <bytee/physics/world.hpp>
@@ -80,19 +81,21 @@ TEST_CASE("Events beyond the capacity are dropped and counted") {
     CHECK(dropped == 3);
 }
 
-TEST_CASE("Contacts are collected on worker threads") {
-    physics::World world = *physics::World::create({.threads = 4});
+TEST_CASE("Contacts are collected on several threads") {
+    physics::World world = *physics::World::create();
+    bytee::tests::ThreadLoops jobs;
     const physics::BodyId floor = add_floor(world);
-    for (int i = 0; i < 64; ++i) {
-        drop_ball(world, {static_cast<float>(i % 8), 0.5f + 0.01f * static_cast<float>(i), static_cast<float>(i / 8)});
+    for (int i = 0; i < 1000; ++i) {
+        drop_ball(world,
+                  {static_cast<float>(i % 32), 0.5f + 0.01f * static_cast<float>(i % 50), static_cast<float>(i / 32)});
     }
     std::size_t events = 0;
     for (int i = 0; i < 60; ++i) {
-        world.step(k_step);
+        world.step(k_step, jobs);
         events += static_cast<std::size_t>(
             std::ranges::count_if(world.contacts(), [floor](const physics::ContactEvent& contact) {
                 return contact.a == floor || contact.b == floor;
             }));
     }
-    CHECK(events == 64);
+    CHECK(events == 1000);
 }

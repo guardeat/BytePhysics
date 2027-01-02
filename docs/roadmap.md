@@ -39,6 +39,8 @@ One step per prompt. Each step: plan → implement → from-scratch build of eve
   shape resources shared by many bodies.
 - [x] **Step 14 — Sensors and contact ends.** Trigger volumes (overlap events, no response) and "stopped touching"
   contact events.
+- [x] **Step 15 — The program's threads.** `step(seconds, jobs)`: a step shares its work with any job pool that has a
+  `parallel_for`, with the same results as alone. The world's own threads are gone.
 
 ## ByteAnimation migration (in ByteAnimation, after Step 7)
 - **M1** — `anim_physics` on `bytee::physics`: `PhysicalCharacter` over an articulation; `PhysicsBackend`,

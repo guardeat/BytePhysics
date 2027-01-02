@@ -1,5 +1,7 @@
 // Contract: World creation, capacities and world-wide settings — the same behaviour from every implementation.
 
+#include "support/loops.hpp"
+
 #include <bytee/physics/world.hpp>
 
 #include <doctest/doctest.h>
@@ -7,6 +9,7 @@
 #include <limits>
 
 namespace physics = bytee::physics;
+using bytee::tests::ThreadLoops;
 
 TEST_CASE("A world is created from a description and stepped") {
     physics::CollisionMatrix layers;
@@ -55,12 +58,14 @@ TEST_CASE("Impossible descriptions are refused") {
     CHECK(refused({.capacity = {.body_pairs = 0}}));
     CHECK(refused({.capacity = {.contact_constraints = 0}}));
     CHECK(refused({.capacity = {.contact_events = 0}}));
+    CHECK(refused({.threads = 0}));
     CHECK(refused({.threads = physics::World::k_max_threads + 1}));
 }
 
-TEST_CASE("A world can step on worker threads") {
-    physics::World world = *physics::World::create({.threads = 2});
+TEST_CASE("A world can step on the caller's threads") {
+    ThreadLoops jobs;
+    physics::World world = *physics::World::create();
     for (int i = 0; i < 10; ++i) {
-        world.step(1.0f / 60.0f);
+        world.step(1.0f / 60.0f, jobs);
     }
 }
